@@ -1,2 +1,3 @@
 inputs/
 **/dist/
+node_modules/
