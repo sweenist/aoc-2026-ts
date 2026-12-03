@@ -10,6 +10,13 @@ const exampleOneResults: Record<string, number> = {
   'vvvvvv': 35
 };
 
+const exampleTwoResults: Record<string, number> = {
+  'rybryb': 32,
+  'vrvbvg': 33,
+  'groovyyoyo': 55,
+  'roygbvroygbvroygbv': 103,
+}
+
 export class DayTwo extends AbstractDay {
   private pathMap: { start: Colors, end: Colors, distance: number }[] = [];
 
