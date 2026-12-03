@@ -9,16 +9,16 @@ export abstract class AbstractDay {
 
   abstract partTwo(example: boolean): number
 
+  get inputFilePath(): string {
+    const rootPath = path.resolve(import.meta.dirname, '../..');
+    return path.join(rootPath, 'inputs');
+  }
+
   printAnswer(part: 1 | 2, example: boolean): void {
     const answer = part === 1
       ? this.partOne(example)
       : this.partTwo(example);
     console.warn(`The answer to Day 1 Part ${part} ${example ? '(example)' : ''} is ${answer}`);
-  }
-
-  get inputFilePath(): string {
-    const rootPath = path.resolve(import.meta.dirname, '../..');
-    return path.join(rootPath, 'inputs');
   }
 
   readFile<T>(filePath: string): T {
