@@ -1,21 +1,34 @@
 import path from "node:path";
 import { AbstractDay } from "./abstract-day.ts";
-import { countBy } from "es-toolkit/array";
-import { orderBy } from "es-toolkit/compat";
+import { countBy, sortBy, take, takeRight } from "es-toolkit/array";
 
 export class DayOne extends AbstractDay {
   partOne(example: boolean): number {
     const filePath = path.join(this.inputFilePath, `day1${example ? '.example.' : '.'}part1`);
     const lines = this.readFile<number>(filePath);
-    const counts = countBy(lines, (line: number) => line)
+    const counts = Object.entries(countBy(lines, (line: number) => line));
+    const sortedCounts = sortBy(counts, [(count) => count[1]]);
+    const sample = Object.fromEntries(takeRight(sortedCounts, 3));
 
-    console.info(counts);
-
-    return 0;
+    let answer = 1;
+    for (const key of Object.keys(sample)) {
+      answer *= Number(key);
+    }
+    return answer;
   }
 
   partTwo(example: boolean): number {
-    throw new Error("Method not implemented.");
+    const filePath = path.join(this.inputFilePath, `day1${example ? '.example.' : '.'}part1`);
+    const lines = this.readFile<number>(filePath);
+    const counts = Object.entries(countBy(lines, (line: number) => line));
+    const sortedCounts = sortBy(counts, [(count) => count[1]]);
+    const sample = Object.fromEntries(take(sortedCounts, 3));
+
+    let answer = 1;
+    for (const key of Object.keys(sample)) {
+      answer *= Number(key);
+    }
+    return answer;
   }
 
 }

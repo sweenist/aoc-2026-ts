@@ -38,7 +38,7 @@ async function main() {
   switch (day) {
     case 1: {
       const d = new DayOne();
-      d.partOne(example);
+      console.warn(`The answer to day ${day} part ${part} is ${part === 1 ? d.partOne(example) : d.partTwo(example)}`);
     }
   }
 }
