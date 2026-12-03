@@ -1,8 +1,11 @@
-import { DayOne } from "./days/day-one.ts";
+import { DayOne, DayTwo } from "./days/index.ts";
 
 const solutions = [{
   day: 1,
   solver: () => new DayOne()
+}, {
+  day: 2,
+  solver: () => new DayTwo()
 }];
 
 function parseArgs(): { day: number, part: 1 | 2, example: boolean } {
@@ -44,7 +47,7 @@ async function main() {
     .pop()?.solver();
 
   if (!daySolver) {
-    console.error(`Day {day} solver not implemented or imported...`)
+    console.error(`Day ${day} solver not implemented or imported...`)
     return;
   }
   return daySolver.printAnswer(part, example);
