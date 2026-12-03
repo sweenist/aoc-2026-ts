@@ -1,5 +1,10 @@
 import { DayOne } from "./days/day-one.ts";
 
+const solutions = [{
+  day: 1,
+  solver: () => new DayOne()
+}];
+
 function parseArgs(): { day: number, part: 1 | 2, example: boolean } {
   let day: number | undefined;
   let part: 1 | 2 | undefined;
@@ -35,13 +40,14 @@ function parseArgs(): { day: number, part: 1 | 2, example: boolean } {
 async function main() {
   const { day, part, example } = parseArgs();
 
-  //TODO: refactor this to be smarter
-  switch (day) {
-    case 1: {
-      const d = new DayOne();
-      d.printAnswer(part, example);
-    }
+  const daySolver = solutions.filter((s) => s.day === day)
+    .pop()?.solver();
+
+  if (!daySolver) {
+    console.error(`Day {day} solver not implemented or imported...`)
+    return;
   }
+  return daySolver.printAnswer(part, example);
 }
 
 main().catch((err) => {

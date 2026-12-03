@@ -9,7 +9,12 @@ export abstract class AbstractDay {
 
   abstract partTwo(example: boolean): number
 
-  abstract printAnswer(part: 1 | 2, example: boolean): void;
+  printAnswer(part: 1 | 2, example: boolean): void {
+    const answer = part === 1
+      ? this.partOne(example)
+      : this.partTwo(example);
+    console.warn(`The answer to Day 1 Part ${part} ${example ? '(example)' : ''} is ${answer}`);
+  }
 
   get inputFilePath(): string {
     const rootPath = path.resolve(import.meta.dirname, '../..');
