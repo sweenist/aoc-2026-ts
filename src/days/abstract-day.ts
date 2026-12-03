@@ -9,12 +9,14 @@ export abstract class AbstractDay {
 
   abstract partTwo(example: boolean): number
 
+  abstract printAnswer(part: 1 | 2, example: boolean): void;
+
   get inputFilePath(): string {
     const rootPath = path.resolve(import.meta.dirname, '../..');
     return path.join(rootPath, 'inputs');
   }
 
-  readFile<T>(filePath: string): T[] {
+  readFile<T>(filePath: string): T {
     const contents = readFileSync(filePath, "utf8");
     if (contents.length === 0)
       throw new Error('File should not be empty');
@@ -22,6 +24,8 @@ export abstract class AbstractDay {
     const lines = contents.split(/\r\n|\n|\r/);
     if (lines.at(-1) === "")
       lines.pop();
-    return lines as Array<T>;
+    return lines.length === 1
+      ? lines[0] as T
+      : lines as T;
   }
 }

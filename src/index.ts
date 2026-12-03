@@ -35,10 +35,11 @@ function parseArgs(): { day: number, part: 1 | 2, example: boolean } {
 async function main() {
   const { day, part, example } = parseArgs();
 
+  //TODO: refactor this to be smarter
   switch (day) {
     case 1: {
       const d = new DayOne();
-      console.warn(`The answer to day ${day} part ${part} is ${part === 1 ? d.partOne(example) : d.partTwo(example)}`);
+      d.printAnswer(part, example);
     }
   }
 }
