@@ -1,0 +1,24 @@
+{
+  "New Day class": {
+    "scope": "typescript",
+    "prefix": "day",
+    "body": [
+      "import { AbstractDay } from './abstract-day.ts';",
+      "",
+      "export class Day$1 extends AbstractDay {",
+      "",
+      "  override partOne(example: boolean): number {",
+      "    return 0;",
+      "  }",
+      "",
+      "  override partTwo(example: boolean): number {",
+      "    return 0;",
+      "  }",
+      "}"
+    ],
+    "include": [
+      "**/*.ts"
+    ],
+    "description": "A New Day has Dawned"
+  }
+}
