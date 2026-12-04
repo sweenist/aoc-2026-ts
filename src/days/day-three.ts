@@ -1,3 +1,4 @@
+import { Point } from '../types.ts';
 import { AbstractDay } from './abstract-day.ts';
 
 export class DayThree extends AbstractDay {
@@ -9,5 +10,11 @@ export class DayThree extends AbstractDay {
 
   override partTwo(example: boolean | number): number {
     return 0;
+  }
+
+  gatherPoints(field: string[]): Point[] {
+    const treeLocations: Point[] = [];
+
+    return treeLocations;
   }
 }
