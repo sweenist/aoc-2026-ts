@@ -1,4 +1,5 @@
 import { DayOne, DayThree, DayTwo } from "./days/index.ts";
+import type { Example } from "./types.ts";
 import { log } from "./utils.ts";
 
 const solutions = [
@@ -7,10 +8,10 @@ const solutions = [
   { day: 3, solver: () => new DayThree() },
 ];
 
-function parseArgs(): { day: number, part: 1 | 2, example: boolean | number } {
+function parseArgs(): { day: number, part: 1 | 2, example: Example } {
   let day: number | undefined;
   let part: 1 | 2 | undefined;
-  let example: boolean | number = false;
+  let example: Example = false;
   const errors: Error[] = []
 
   const args = process.argv.slice(2);

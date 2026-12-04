@@ -1,28 +1,29 @@
 import { readFileSync } from "node:fs"
 import path from "node:path"
 import { log } from "../utils.ts";
+import type { Example } from "../types.ts";
 
 export abstract class AbstractDay {
 
   constructor() { }
 
-  abstract partOne(example: boolean | number): number
+  abstract partOne(example: Example): number
 
-  abstract partTwo(example: boolean | number): number
+  abstract partTwo(example: Example): number
 
   get inputFilePath(): string {
     const rootPath = path.resolve(import.meta.dirname, '../..');
     return path.join(rootPath, 'inputs');
   }
 
-  printAnswer(part: 1 | 2, example: boolean | number): void {
+  printAnswer(part: 1 | 2, example: Example): void {
     const answer = part === 1
       ? this.partOne(example)
       : this.partTwo(example);
     log.warn(`The answer to Day 1 Part ${part} ${example ? '(example)' : ''} is ${answer}`);
   }
 
-  readFile<T>(day: number, example: boolean | number): T {
+  readFile<T>(day: number, example: Example): T {
     let exampleSlug = example ? '.example' : '';
     exampleSlug = Number.isInteger(example) ? `${exampleSlug}.${example}` : exampleSlug;
     const filePath = path.join(this.inputFilePath, `day${day}${exampleSlug}`);

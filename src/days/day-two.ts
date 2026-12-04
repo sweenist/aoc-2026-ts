@@ -1,3 +1,4 @@
+import type { Example } from '../types.ts';
 import { log } from '../utils.ts';
 import { AbstractDay } from './abstract-day.ts';
 
@@ -38,7 +39,7 @@ export class DayTwo extends AbstractDay {
       }
   }
 
-  override partOne(example: boolean | number): number {
+  override partOne(example: Example): number {
     if (example) {
       for (const [path, expected] of Object.entries(exampleOneResults)) {
         const result = this.travel(path);
@@ -52,7 +53,7 @@ export class DayTwo extends AbstractDay {
     else return this.travel(this.readFile<string>(2, false));
   }
 
-  override partTwo(example: boolean | number): number {
+  override partTwo(example: Example): number {
     if (example) {
       for (const [path, expected] of Object.entries(exampleTwoResults)) {
         const result = this.secretTrick(path);
