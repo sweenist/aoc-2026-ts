@@ -1,13 +1,11 @@
-import { DayOne, DayTwo } from "./days/index.ts";
+import { DayOne, DayThree, DayTwo } from "./days/index.ts";
 import { log } from "./utils.ts";
 
-const solutions = [{
-  day: 1,
-  solver: () => new DayOne()
-}, {
-  day: 2,
-  solver: () => new DayTwo()
-}];
+const solutions = [
+  { day: 1, solver: () => new DayOne() },
+  { day: 2, solver: () => new DayTwo() },
+  { day: 3, solver: () => new DayThree() },
+];
 
 function parseArgs(): { day: number, part: 1 | 2, example: boolean } {
   let day: number | undefined;
