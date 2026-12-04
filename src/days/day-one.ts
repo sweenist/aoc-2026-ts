@@ -1,3 +1,4 @@
+import { toolkitPipe } from "../utils.ts";
 import { AbstractDay } from "./abstract-day.ts";
 import { countBy, sortBy, take, takeRight } from "es-toolkit/array";
 
@@ -5,12 +6,14 @@ export class DayOne extends AbstractDay {
 
   override partOne(example: boolean): number {
     const lines = this.readFile<number[]>(1, example);
-    const counts = Object.entries(countBy(lines, (line: number) => line));
-    const sortedCounts = sortBy(counts, [(count) => count[1]]);
-    const sample = Object.fromEntries(takeRight(sortedCounts, 3));
+    const samples = toolkitPipe(lines,
+      (val: number[]) => Object.entries(countBy(val, (line: number) => line)),
+      (val: [string, number][]) => sortBy(val, [(count) => count[1]]),
+      (val: [string, number][]) => Object.fromEntries(takeRight(val, 3))
+    );
 
     let answer = 1;
-    for (const key of Object.keys(sample)) {
+    for (const key of Object.keys(samples)) {
       answer *= Number(key);
     }
     return answer;
@@ -18,12 +21,14 @@ export class DayOne extends AbstractDay {
 
   override partTwo(example: boolean): number {
     const lines = this.readFile<number[]>(1, example);
-    const counts = Object.entries(countBy(lines, (line: number) => line));
-    const sortedCounts = sortBy(counts, [(count) => count[1]]);
-    const sample = Object.fromEntries(take(sortedCounts, 3));
+    const samples = toolkitPipe(lines,
+      (val: number[]) => Object.entries(countBy(val, (line: number) => line)),
+      (val: [string, number][]) => sortBy(val, [(count) => count[1]]),
+      (val: [string, number][]) => Object.fromEntries(take(val, 3))
+    );
 
     let answer = 1;
-    for (const key of Object.keys(sample)) {
+    for (const key of Object.keys(samples)) {
       answer *= Number(key);
     }
     return answer;
