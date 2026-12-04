@@ -54,9 +54,16 @@ export class DayTwo extends AbstractDay {
 
   override partTwo(example: boolean): number {
     if (example) {
-
+      for (const [path, expected] of Object.entries(exampleTwoResults)) {
+        const result = this.secretTrick(path);
+        if (result != expected)
+          log.error(`${path} should be ${expected} but was ${result}`);
+        else
+          log.warn(`Path ${path} correctly measured ${result}`);
+      }
+      return -1;
     }
-    return 0;
+    return this.secretTrick(this.readFile(2, false));
   }
 
   travel(pathway: string): number {
@@ -67,5 +74,16 @@ export class DayTwo extends AbstractDay {
       start = char as Colors;
     }
     return accumulaion;
+  }
+
+  secretTrick(pathway: string): number {
+    let modifiedPath = '';
+    for (const color of 'rvbgyo') {
+      const regex: RegExp = new RegExp(`${color}`, 'g');
+      const repeat = (pathway.match(regex) || []).length;
+      modifiedPath = modifiedPath.concat(color.repeat(repeat));
+    }
+
+    return this.travel(modifiedPath);
   }
 }
