@@ -38,7 +38,7 @@ export class DayTwo extends AbstractDay {
       }
   }
 
-  override partOne(example: boolean): number {
+  override partOne(example: boolean | number): number {
     if (example) {
       for (const [path, expected] of Object.entries(exampleOneResults)) {
         const result = this.travel(path);
@@ -52,7 +52,7 @@ export class DayTwo extends AbstractDay {
     else return this.travel(this.readFile<string>(2, false));
   }
 
-  override partTwo(example: boolean): number {
+  override partTwo(example: boolean | number): number {
     if (example) {
       for (const [path, expected] of Object.entries(exampleTwoResults)) {
         const result = this.secretTrick(path);
