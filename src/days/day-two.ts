@@ -45,7 +45,7 @@ export class DayTwo extends AbstractDay {
       }
       return -1;
     }
-    else return this.travel(this.readFile<string>(this.inputFilePath + '/day-two.txt'));
+    else return this.travel(this.readFile<string>(2, false));
   }
 
   override partTwo(example: boolean): number {

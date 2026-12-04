@@ -21,7 +21,8 @@ export abstract class AbstractDay {
     console.warn(`The answer to Day 1 Part ${part} ${example ? '(example)' : ''} is ${answer}`);
   }
 
-  readFile<T>(filePath: string): T {
+  readFile<T>(day: number, example: boolean): T {
+    const filePath = path.join(this.inputFilePath, `day${day}${example ? '.example' : ''}`);
     const contents = readFileSync(filePath, "utf8");
     if (contents.length === 0)
       throw new Error('File should not be empty');

@@ -43,8 +43,7 @@ function parseArgs(): { day: number, part: 1 | 2, example: boolean } {
 async function main() {
   const { day, part, example } = parseArgs();
 
-  const daySolver = solutions.filter((s) => s.day === day)
-    .pop()?.solver();
+  const daySolver = solutions.find((s) => s.day === day)?.solver();
 
   if (!daySolver) {
     console.error(`Day ${day} solver not implemented or imported...`)
