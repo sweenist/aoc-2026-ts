@@ -7,10 +7,10 @@ const solutions = [
   { day: 3, solver: () => new DayThree() },
 ];
 
-function parseArgs(): { day: number, part: 1 | 2, example: boolean } {
+function parseArgs(): { day: number, part: 1 | 2, example: boolean | number } {
   let day: number | undefined;
   let part: 1 | 2 | undefined;
-  let exmaple: boolean = false;
+  let example: boolean | number = false;
   const errors: Error[] = []
 
   const args = process.argv.slice(2);
@@ -28,15 +28,19 @@ function parseArgs(): { day: number, part: 1 | 2, example: boolean } {
     errors.push(new Error('Part: argument must be either "1" or "2".'));
   }
 
-  if (args.length > 2 && args[2] === "true") {
-    exmaple = true;
+  if (args.length > 2) {
+    if (args[2] === "true") {
+      example = true;
+    } else if (!Number.isNaN(args[2])) {
+      example = Number(args[2]);
+    }
   }
 
   if (errors.length) {
     throw new Error(errors.map((err) => `\n\t${err.message}`).join());
   }
 
-  return { day: day!, part: part!, example: exmaple };
+  return { day: day!, part: part!, example: example };
 }
 
 async function main() {
