@@ -4,7 +4,7 @@ import { countBy, sortBy, take, takeRight } from "es-toolkit/array";
 
 export class DayOne extends AbstractDay {
 
-  override partOne(example: boolean): number {
+  override partOne(example: boolean | number): number {
     const lines = this.readFile<number[]>(1, example);
     const samples = toolkitPipe(lines,
       (val: number[]) => Object.entries(countBy(val, (line: number) => line)),
@@ -19,7 +19,7 @@ export class DayOne extends AbstractDay {
     return answer;
   }
 
-  override partTwo(example: boolean): number {
+  override partTwo(example: boolean | number): number {
     const lines = this.readFile<number[]>(1, example);
     const samples = toolkitPipe(lines,
       (val: number[]) => Object.entries(countBy(val, (line: number) => line)),
