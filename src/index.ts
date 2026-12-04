@@ -31,7 +31,7 @@ function parseArgs(): { day: number, part: 1 | 2, example: boolean | number } {
   if (args.length > 2) {
     if (args[2] === "true") {
       example = true;
-    } else if (!Number.isNaN(args[2])) {
+    } else if (Number.isInteger(Number(args[2]))) {
       example = Number(args[2]);
     }
   }

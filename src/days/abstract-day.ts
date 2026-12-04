@@ -24,7 +24,7 @@ export abstract class AbstractDay {
 
   readFile<T>(day: number, example: boolean | number): T {
     let exampleSlug = example ? '.example' : '';
-    exampleSlug = Number.isNaN(example) ? exampleSlug : `${exampleSlug}.${example}`;
+    exampleSlug = Number.isInteger(example) ? `${exampleSlug}.${example}` : exampleSlug;
     const filePath = path.join(this.inputFilePath, `day${day}${exampleSlug}`);
     const contents = readFileSync(filePath, "utf8");
     if (contents.length === 0)
