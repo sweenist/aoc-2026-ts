@@ -1,4 +1,5 @@
 import { DayOne, DayTwo } from "./days/index.ts";
+import { log } from "./utils.ts";
 
 const solutions = [{
   day: 1,
@@ -46,13 +47,13 @@ async function main() {
   const daySolver = solutions.find((s) => s.day === day)?.solver();
 
   if (!daySolver) {
-    console.error(`Day ${day} solver not implemented or imported...`)
+    log.error(`Day ${day} solver not implemented or imported...`)
     return;
   }
   return daySolver.printAnswer(part, example);
 }
 
 main().catch((err) => {
-  console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
+  log.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
   process.exit(1);
 })

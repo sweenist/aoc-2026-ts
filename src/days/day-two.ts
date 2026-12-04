@@ -1,3 +1,4 @@
+import { log } from '../utils.ts';
 import { AbstractDay } from './abstract-day.ts';
 
 const lights = 'roygbv';
@@ -41,7 +42,10 @@ export class DayTwo extends AbstractDay {
     if (example) {
       for (const [path, expected] of Object.entries(exampleOneResults)) {
         const result = this.travel(path);
-        console.warn(`Path ${path} measured ${result} steps and expected ${expected}`);
+        if (result != expected)
+          log.error(`${path} should be ${expected} but was ${result}`);
+        else
+          log.warn(`Path ${path} correctly measured ${result}`);
       }
       return -1;
     }
@@ -49,6 +53,9 @@ export class DayTwo extends AbstractDay {
   }
 
   override partTwo(example: boolean): number {
+    if (example) {
+
+    }
     return 0;
   }
 

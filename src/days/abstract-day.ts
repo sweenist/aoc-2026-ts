@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs"
 import path from "node:path"
+import { log } from "../utils.ts";
 
 export abstract class AbstractDay {
 
@@ -18,7 +19,7 @@ export abstract class AbstractDay {
     const answer = part === 1
       ? this.partOne(example)
       : this.partTwo(example);
-    console.warn(`The answer to Day 1 Part ${part} ${example ? '(example)' : ''} is ${answer}`);
+    log.warn(`The answer to Day 1 Part ${part} ${example ? '(example)' : ''} is ${answer}`);
   }
 
   readFile<T>(day: number, example: boolean): T {
