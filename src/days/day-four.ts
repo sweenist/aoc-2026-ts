@@ -7,11 +7,10 @@ export class DayFour extends AbstractDay {
   override partOne(example: Example): number {
     const lines = this.readFile<string[]>(4, example);
     let xactionCost = 0;
-    for (const line in lines) {
 
+    for (const line of lines) {
       const distinctColors = uniq(line.split('').filter(t => t !== '?')).length;
-      const cost = this.patternate(line, distinctColors);
-      console.info(line, ': ', cost);
+      const cost = distinctColors > 1 ? this.patternate(line, distinctColors) : 1;
       xactionCost += cost;
     }
 
@@ -19,7 +18,8 @@ export class DayFour extends AbstractDay {
   }
 
   override partTwo(example: Example): number {
-    return 0;
+    const line = this.readFile<string[]>(4, example).join('');
+    return this.patternate(line, 7);
   }
 
   patternate(line: string, sliceLength: number): number {
@@ -27,7 +27,7 @@ export class DayFour extends AbstractDay {
     while (charArray[charArray.length - 1].length != sliceLength) {
       charArray[charArray.length - 1].push('?');
     }
-    console.info(charArray);
+
     if (!this.testMatrix(charArray))
       return this.patternate(line, sliceLength + 1)
     else
@@ -38,7 +38,7 @@ export class DayFour extends AbstractDay {
     const w = matrix[0].length;
     for (let i = 0; i < w; i++) {
       const subArray = uniq(matrix.map((m) => m[i]).filter((c) => c !== '?'));
-      if (subArray.length > 2)
+      if (subArray.length > 1)
         return false;
     }
     return true;
