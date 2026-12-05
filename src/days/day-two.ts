@@ -1,9 +1,8 @@
-import type { Example } from '../types.ts';
+import type { Colors, Example } from '../types.ts';
 import { log } from '../utils.ts';
 import { AbstractDay } from './abstract-day.ts';
 
 const lights = 'roygbv';
-type Colors = 'r' | 'o' | 'y' | 'g' | 'b' | 'v';
 
 const exampleOneResults: Record<string, number> = {
   'obbvb': 16,
