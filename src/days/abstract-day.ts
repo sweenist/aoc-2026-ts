@@ -20,7 +20,7 @@ export abstract class AbstractDay {
     const answer = part === 1
       ? this.partOne(example)
       : this.partTwo(example);
-    log.warn(`The answer to Day ${day} Part ${part} ${example ? '(example)' : ''} is ${answer}`);
+    log.warn(`The answer to Day ${day} Part ${part} ${example ? '(example)' : ''}is ${answer}`);
   }
 
   readFile<T>(day: number, example: Example): T {
