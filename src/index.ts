@@ -1,3 +1,4 @@
+import "./extensions/array-extensions.ts";
 import { DayOne, DayThree, DayTwo } from "./days/index.ts";
 import type { Example } from "./types.ts";
 import { log } from "./utils.ts";
