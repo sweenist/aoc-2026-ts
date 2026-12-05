@@ -1,5 +1,3 @@
-import { Point } from "./types.ts";
-
 export const toolkitPipe = (value: any, ...funcs: Function[]) => {
   return funcs.reduce((prev, func) => func(prev), value);
 }
@@ -16,7 +14,3 @@ class Log {
 
 const log = new Log();
 export { log };
-
-export const manhattanDistance = (pointA: Point, pointB: Point): number => {
-  return Math.abs(pointA.x - pointB.x) + Math.abs(pointA.y - pointB.y);
-}
