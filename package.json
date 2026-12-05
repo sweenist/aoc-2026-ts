@@ -26,6 +26,7 @@
     "typescript": "7.0.2"
   },
   "dependencies": {
-    "es-toolkit": "1.53.2"
+    "es-toolkit": "1.53.2",
+    "excalibur": "1.0.1"
   }
 }

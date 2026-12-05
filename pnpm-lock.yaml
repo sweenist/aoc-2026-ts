@@ -188,6 +188,9 @@ importers:
       es-toolkit:
         specifier: 1.53.2
         version: 1.53.2
+      excalibur:
+        specifier: 1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/node':
         specifier: 26.6.11
@@ -324,6 +327,9 @@ packages:
   es-toolkit@1.53.2:
     resolution: {integrity: sha512-iUqZ+NlwH4jUgRmXZUxFBsV/9762TQEa1O4IXLFBmDEjVHScBytKuseX23I0+v9ShZ5MYxEx6WKNzm6IPnex8g==}
 
+  excalibur@1.0.1:
+    resolution: {integrity: sha512-/4xxECZbBQs5Eme3QQKjaWVTy8uynXrRl7gK7qvfjsHzLWaVrPmPIlYIFoEvu1N+BQkYHhVm8hDJWwI5wLLBOQ==}
+
   typescript@7.0.2:
     resolution: {integrity: sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA==}
     engines: {node: '>=16.20.0'}
@@ -399,6 +405,8 @@ snapshots:
     optional: true
 
   es-toolkit@1.53.2: {}
+
+  excalibur@1.0.1: {}
 
   typescript@7.0.2:
     optionalDependencies:
