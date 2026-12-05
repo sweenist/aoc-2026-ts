@@ -16,11 +16,11 @@ export abstract class AbstractDay {
     return path.join(rootPath, 'inputs');
   }
 
-  printAnswer(part: 1 | 2, example: Example): void {
+  printAnswer(day: number, part: 1 | 2, example: Example): void {
     const answer = part === 1
       ? this.partOne(example)
       : this.partTwo(example);
-    log.warn(`The answer to Day 1 Part ${part} ${example ? '(example)' : ''} is ${answer}`);
+    log.warn(`The answer to Day ${day} Part ${part} ${example ? '(example)' : ''} is ${answer}`);
   }
 
   readFile<T>(day: number, example: Example): T {

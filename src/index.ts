@@ -55,7 +55,7 @@ async function main() {
     log.error(`Day ${day} solver not implemented or imported...`)
     return;
   }
-  return daySolver.printAnswer(part, example);
+  return daySolver.printAnswer(day, part, example);
 }
 
 main().catch((err) => {
