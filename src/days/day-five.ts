@@ -119,6 +119,9 @@ export class DayFive extends AbstractDay {
       }
       this.currentValue = combinations.get(combo)!;
       action?.call(this);
+      if (this.currentValue > 10000)
+        this.currentValue = combinations.get(combo)!;
+
       const newCombo = `${combo}${button}`;
       combinations.set(newCombo, this.currentValue);
 
