@@ -1,7 +1,6 @@
 import { intersectionWith } from 'es-toolkit';
 import type { Example, Point } from '../types.ts';
 import { AbstractDay } from './abstract-day.ts';
-import { log } from '../utils.ts';
 
 type corners = 'topRight' | 'bottomRight' | 'bottomLeft';
 
@@ -98,11 +97,5 @@ export class DayThree extends AbstractDay {
       bottomRight: { x: corners.bottomRight.x - (degree * 2), y: corners.bottomRight.y },
       bottomLeft: { x: corners.bottomLeft.x - degree, y: corners.bottomLeft.y - degree }
     };
-  }
-
-  printCorners(tree: Point, corners: Record<corners, Point>): void {
-    console.info(`topLeft: (${tree.x}, ${tree.y}) topRight: (${corners.topRight.x}, ${corners.topRight.y})
-      bottomLeft: (${corners.bottomLeft.x}, ${corners.bottomLeft.y}) bottomRight: (${corners.bottomRight.x}, ${corners.bottomRight.y})
-      `)
   }
 }
