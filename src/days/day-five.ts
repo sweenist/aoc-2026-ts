@@ -117,10 +117,11 @@ export class DayFive extends AbstractDay {
       if (!action) {
         log.warn(`${button} doesn't have a function`);
       }
-      this.currentValue = combinations.get(combo) ?? 0;
+      this.currentValue = combinations.get(combo)!;
       action?.call(this);
       const newCombo = `${combo}${button}`;
       combinations.set(newCombo, this.currentValue);
+
       this.combine(newCombo, buttons, actions, combinations, maxDepth, depth + 1);
     }
   }
