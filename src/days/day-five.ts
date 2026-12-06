@@ -11,11 +11,14 @@ export class DayFive extends AbstractDay {
     const line = this.readFile<string>(5, example);
     const actions = this.parseButtons(line);
 
-    return this.traverseCombinations(actions);
+    return this.traverseCombinations(actions, 3);
   }
 
   override partTwo(example: Example): number {
-    return 0;
+    const line = this.readFile<string>(5, example);
+    const actions = this.parseButtons(line);
+
+    return this.traverseCombinations(actions);
   }
 
   parseButtons(inputs: string): Map<string, (() => void)> {
@@ -84,7 +87,7 @@ export class DayFive extends AbstractDay {
     this.currentValue = Number(Number(this.currentValue).toString(8));
   }
 
-  traverseCombinations(actions: Map<string, (() => void)>): number {
+  traverseCombinations(actions: Map<string, (() => void)>, maxDepth?: number | undefined): number {
     const combinations = new Map<string, number>();
     const buttons = Array.from(actions.keys());
 
@@ -95,7 +98,7 @@ export class DayFive extends AbstractDay {
       }
       a.call(this);
       combinations.set(first, this.currentValue);
-      this.combine(first, buttons, actions, combinations, 3);
+      this.combine(first, buttons, actions, combinations, maxDepth);
     }
 
     return sum(uniq(Array.from(combinations.values())));
@@ -105,8 +108,8 @@ export class DayFive extends AbstractDay {
     combo: string,
     buttons: string[], actions: Map<string, (() => void)>,
     combinations: Map<string, number>,
-    maxDepth: number, depth = 1) {
-    if (depth >= maxDepth)
+    maxDepth: number | undefined, depth = 1) {
+    if (maxDepth && depth >= maxDepth)
       return;
 
     for (const button of buttons) {
