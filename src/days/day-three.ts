@@ -60,12 +60,6 @@ export class DayThree extends AbstractDay {
       for (let i = 1; i <= beamRange; i++) {
         let locationsToCheck = this.treeLocations(tree, i);
         let j = i;
-        // if (tree.x + i > beamRange) {
-        //   const degree = tree.x + i - beamRange;
-        //   j -= degree;
-        //   console.info(`tree: (${tree.x}, ${tree.y}), i: ${i}, j: ${j}, beam: ${beamRange}, degree: ${degree}`);
-        //   locationsToCheck = this.rotateCorners(locationsToCheck, degree);
-        // }
 
         while (j > 0) {
           if (locationsToCheck.topRight.x <= indexExtrema.x && intersectionWith(
