@@ -1,37 +1,38 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Example } from '../types.ts';
+import { log } from '../utils.ts';
+import { sum, uniq } from 'es-toolkit';
 
 export class DayFive extends AbstractDay {
   currentValue = 0;
+  firstNodes: string[] = [];
 
   override partOne(example: Example): number {
     const line = this.readFile<string>(5, example);
     const actions = this.parseButtons(line);
 
-    return traverseCombinations(actions);
+    return this.traverseCombinations(actions);
   }
 
   override partTwo(example: Example): number {
     return 0;
   }
 
-  parseButtons(inputs: string): Map<string, ((value: number) => void) | ((original: string, newValue: string) => void)> {
+  parseButtons(inputs: string): Map<string, (() => void)> {
     //example: [9] [*9] [/2] [1->9] [oct] [bksp]
-    const actions = new Map<string, ((value: number) => void) | ((original: string, newValue: string) => void)>();
-    while (inputs.match(/\[(\*|\/|\d+|->|oct|bksp)\d*\]/)) {
-      const match = inputs.match(/\[(\*|\/|\d+|->|oct|bksp)\d*\]/);
+    const actions = new Map<string, (() => void)>();
+    const regex = new RegExp(/\[(\*|\/|\d|oct|bksp)(->)?(\d*)\]/);
+    while (inputs.match(regex)) {
+      const match = inputs.match(regex);
+
       if (!match) break;
       const button = match[1];
-      console.info(`button: ${button}, key: ${match[0]}`)
       switch (button) {
         case '*':
-          actions.set(match[0], this.multiply.bind(this));
+          actions.set(match[0], this.multiply.bind(this, Number(match[3])));
           break;
         case '/':
-          actions.set(match[0], this.divide.bind(this));
-          break;
-        case '->':
-          actions.set(match[0], this.replace.bind(this));
+          actions.set(match[0], this.divide.bind(this, Number(match[3])));
           break;
         case 'oct':
           actions.set(match[0], this.octal.bind(this));
@@ -40,7 +41,17 @@ export class DayFive extends AbstractDay {
           actions.set(match[0], this.backspace.bind(this));
           break;
         default:
-          actions.set(match[0], this.input.bind(this, Number(button)));
+          if (match[2] && match[2] === '->') {
+            actions.set(match[0], this.replace.bind(this, button, match[3]));
+            if (button === "0")
+              this.firstNodes.push(match[0]);
+            break;
+          } else {
+            actions.set(match[0], this.input.bind(this, Number(button)));
+            this.firstNodes.push(match[0])
+            break;
+          }
+
       }
       inputs = inputs.replace(match[0], '');
     }
@@ -52,7 +63,7 @@ export class DayFive extends AbstractDay {
   }
 
   multiply(value: number) {
-    this.currentValue *= value;
+    this.currentValue = this.currentValue * value;
   }
 
   divide(value: number) {
@@ -72,8 +83,42 @@ export class DayFive extends AbstractDay {
   octal() {
     this.currentValue = Number(Number(this.currentValue).toString(8));
   }
-}
 
-function traverseCombinations(actions: Map<string, ((value: number) => void) | ((original: string, newValue: string) => void)>): number {
-  throw new Error('Function not implemented.');
+  traverseCombinations(actions: Map<string, (() => void)>): number {
+    const combinations = new Map<string, number>();
+    const buttons = Array.from(actions.keys());
+
+    for (let first of this.firstNodes) {
+      const a = actions.get(first)!;
+      if (!a) {
+        log.warn(`${first} doesn't have a function`);
+      }
+      a.call(this);
+      combinations.set(first, this.currentValue);
+      this.combine(first, buttons, actions, combinations, 3);
+    }
+
+    return sum(uniq(Array.from(combinations.values())));
+  }
+
+  combine(
+    combo: string,
+    buttons: string[], actions: Map<string, (() => void)>,
+    combinations: Map<string, number>,
+    maxDepth: number, depth = 1) {
+    if (depth >= maxDepth)
+      return;
+
+    for (const button of buttons) {
+      const action = actions.get(button);
+      if (!action) {
+        log.warn(`${button} doesn't have a function`);
+      }
+      this.currentValue = combinations.get(combo) ?? 0;
+      action?.call(this);
+      const newCombo = `${combo}${button}`;
+      combinations.set(newCombo, this.currentValue);
+      this.combine(newCombo, buttons, actions, combinations, maxDepth, depth + 1);
+    }
+  }
 }
