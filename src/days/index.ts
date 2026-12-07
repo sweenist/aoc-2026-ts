@@ -3,3 +3,4 @@ export * from './day-two.ts';
 export * from './day-three.ts';
 export * from './day-four.ts';
 export * from './day-five.ts';
+export * from './day-six.ts';
