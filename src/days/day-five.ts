@@ -18,7 +18,7 @@ export class DayFive extends AbstractDay {
     const line = this.readFile<string>(5, example);
     const actions = this.parseButtons(line);
 
-    return this.traverseCombinationsTwo(actions, 3);
+    return this.traverseCombinations(actions);
   }
 
   parseButtons(inputs: string): Map<string, (() => void)> {
@@ -88,20 +88,6 @@ export class DayFive extends AbstractDay {
   }
 
   traverseCombinations(actions: Map<string, (() => void)>, maxDepth?: number | undefined): number {
-    const combinations = new Map<string, number>();
-    const buttons = Array.from(actions.keys());
-
-    for (let first of this.firstNodes) {
-      const a = actions.get(first)!;
-      a.call(this);
-      combinations.set(first, this.currentValue);
-      this.combine(first, buttons, actions, combinations, maxDepth);
-    }
-
-    return sum(uniq(Array.from(combinations.values())));
-  }
-
-  traverseCombinationsTwo(actions: Map<string, (() => void)>, maxDepth?: number | undefined): number {
     const combinations = new Map<number, string>();
     const buttons = Array.from(actions.keys());
 
@@ -110,42 +96,13 @@ export class DayFive extends AbstractDay {
       const a = actions.get(first)!;
       a.call(this);
       combinations.set(this.currentValue, first);
-      this.combineTwo(first, buttons, actions, combinations, this.currentValue, maxDepth);
+      this.combine(first, buttons, actions, combinations, this.currentValue, maxDepth);
     }
 
     return sum(uniq(Array.from(combinations.keys())));
   }
 
   combine(
-    combo: string,
-    buttons: string[], actions: Map<string, (() => void)>,
-    combinations: Map<string, number>,
-    maxDepth: number | undefined, depth = 1) {
-    if (maxDepth && depth >= maxDepth)
-      return;
-
-    for (const button of buttons) {
-      if (this.isRedundantBackspace(button, combo))
-        continue;
-
-      const action = actions.get(button);
-      this.currentValue = combinations.get(combo)!;
-      action?.call(this);
-      if (this.currentValue > 10000) {
-        this.currentValue = combinations.get(combo)!;
-        log.warn(`${combo} + ${button}`);
-        if (this.isAugmentationButton(button))
-          continue;
-      }
-
-      const newCombo = `${combo}${button}`;
-      combinations.set(newCombo, this.currentValue);
-
-      this.combine(newCombo, buttons, actions, combinations, maxDepth, depth + 1);
-    }
-  }
-
-  combineTwo(
     combo: string,
     buttons: string[], actions: Map<string, (() => void)>,
     combinations: Map<number, string>,
@@ -155,10 +112,6 @@ export class DayFive extends AbstractDay {
       return;
 
     for (const button of buttons) {
-      // if (this.isNoop(button, combo)) {
-      //   continue;
-      // }
-
       const action = actions.get(button);
       this.currentValue = previousValue;
       action?.call(this);
@@ -172,8 +125,12 @@ export class DayFive extends AbstractDay {
         combinations.set(this.currentValue, newCombo);
       else if (combinations.get(this.currentValue) === newCombo)
         continue;
+      else if (this.checkTerminalOperation(combinations.get(this.currentValue)!, button))
+        continue;
+      else if (this.isNoop(button, combo))
+        continue;
 
-      this.combineTwo(newCombo, buttons, actions, combinations, this.currentValue, maxDepth, depth + 1);
+      this.combine(newCombo, buttons, actions, combinations, this.currentValue, maxDepth, depth + 1);
     }
   }
 
@@ -210,7 +167,6 @@ export class DayFive extends AbstractDay {
     const digit = matches[1];
     return !(String(this.currentValue).indexOf(digit) > -1);
   }
-
 
   isAlgebraicallyZero(button: string): boolean {
     if (this.currentValue > 0)
