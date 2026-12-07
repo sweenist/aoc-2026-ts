@@ -1,7 +1,6 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Example } from '../types.ts';
 import { Edge, Graph, Node } from 'excalibur';
-import { difference } from 'es-toolkit';
 
 interface centroids {
   start: Node<number>,
@@ -80,10 +79,10 @@ export class DaySix extends AbstractDay {
     const firstCorner = Array.from(graph.nodes.values()).find((node) => node.edges.size === 4)!;
     const visitedNodes: Node<number>[] = [firstCorner];
 
-    this.traverseEdge(Array.from(firstCorner.edges)![0], visitedNodes)
+    this.buildEdges(Array.from(firstCorner.edges)![0], visitedNodes)
   }
 
-  traverseEdge(edge: Edge<number>, visitedNodes: Node<number>[]) {
+  buildEdges(edge: Edge<number>, visitedNodes: Node<number>[]) {
     const node = [edge.source, edge.target].filter((n) => !visitedNodes.includes(n))[0];
     visitedNodes.push(node);
 
@@ -92,7 +91,7 @@ export class DaySix extends AbstractDay {
         if (nextEdge === edge)
           continue;
 
-        this.traverseEdge(nextEdge, visitedNodes);
+        this.buildEdges(nextEdge, visitedNodes);
       }
 
   }
