@@ -33,12 +33,24 @@ export class DaySix extends AbstractDay {
   findCenter(graph: Graph<number>): number {
     // non-directed graphs double up edges because to -> from and from -> to
     const [firstCorner, ...corners] = Array.from(graph.nodes.values()).filter((node) => node.edges.size === 4);
+    let maxDistance = 0;
+    let oppositeCorner: Node<number>;
+
+    const edgePaths: Node<number>[][] = []
 
     for (const corner of corners) {
       const { path, distance } = graph.shortestPathDijkstra(firstCorner, corner);
+      edgePaths.push(path);
+      if (distance > maxDistance) {
+        maxDistance = distance;
+        oppositeCorner = corner;
+      }
       console.info(`${firstCorner.data} to ${corner.data} is ${distance} long`);
       console.info(path[distance / 2].data, "centroid");
     }
+    corners.filter((n) => n.data != oppositeCorner.data);
+    edgePaths.filter((p) => p.length != maxDistance);
+
     return 0;
   }
 
