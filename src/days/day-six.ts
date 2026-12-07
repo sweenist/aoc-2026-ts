@@ -1,6 +1,7 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Example } from '../types.ts';
-import { Graph, Node } from 'excalibur';
+import { Edge, Graph, Node } from 'excalibur';
+import { difference } from 'es-toolkit';
 
 interface centroids {
   start: Node<number>,
@@ -8,6 +9,8 @@ interface centroids {
   centroid: Node<number>,
   distance: number
 }
+
+type nodeLocation = 'isEdge' | 'isCorner' | 'isQuad' | 'isOther';
 
 export class DaySix extends AbstractDay {
 
@@ -70,6 +73,42 @@ export class DaySix extends AbstractDay {
 
     //pair up cenroids with different start and end nodes by id
     return 0;
+  }
+
+  traverseEdges(graph: Graph<number>) {
+    // non-directed graphs double up edges because to -> from and from -> to
+    const firstCorner = Array.from(graph.nodes.values()).find((node) => node.edges.size === 4)!;
+    const visitedNodes: Node<number>[] = [firstCorner];
+
+    this.traverseEdge(Array.from(firstCorner.edges)![0], visitedNodes)
+  }
+
+  traverseEdge(edge: Edge<number>, visitedNodes: Node<number>[]) {
+    const node = [edge.source, edge.target].filter((n) => !visitedNodes.includes(n))[0];
+    visitedNodes.push(node);
+
+    if (this.getNodeLocation(node) === 'isEdge')
+      for (const nextEdge of node.edges) {
+        if (nextEdge === edge)
+          continue;
+
+        this.traverseEdge(nextEdge, visitedNodes);
+      }
+
+  }
+
+  getNodeLocation(node: Node<number>): nodeLocation {
+    const edgeCount = Array.from(node.edges).length / 2;
+    switch (edgeCount) {
+      case 2:
+        return 'isCorner';
+      case 3:
+        return 'isEdge';
+      case 4:
+        return 'isQuad';
+      default:
+        return 'isOther';
+    }
   }
 
   tryAddNode(graph: Graph<number>, nodeId: number): Node<number> {
