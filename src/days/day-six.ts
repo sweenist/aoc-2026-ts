@@ -2,6 +2,13 @@ import { AbstractDay } from './abstract-day.ts';
 import type { Example } from '../types.ts';
 import { Graph, Node } from 'excalibur';
 
+interface centroids {
+  start: Node<number>,
+  end: Node<number>,
+  centroid: Node<number>,
+  distance: number
+}
+
 export class DaySix extends AbstractDay {
 
   override partOne(example: Example): number {
@@ -36,21 +43,32 @@ export class DaySix extends AbstractDay {
     let maxDistance = 0;
     let oppositeCorner: Node<number>;
 
-    const edgePaths: Node<number>[][] = []
+    const centroids: centroids[] = [];
 
     for (const corner of corners) {
       const { path, distance } = graph.shortestPathDijkstra(firstCorner, corner);
-      edgePaths.push(path);
       if (distance > maxDistance) {
         maxDistance = distance;
         oppositeCorner = corner;
       }
-      console.info(`${firstCorner.data} to ${corner.data} is ${distance} long`);
-      console.info(path[distance / 2].data, "centroid");
+      centroids.push({ start: firstCorner, end: corner, centroid: path[distance / 2], distance });
     }
-    corners.filter((n) => n.data != oppositeCorner.data);
-    edgePaths.filter((p) => p.length != maxDistance);
 
+    const adjacentCorners = corners.filter((n) => n.data != oppositeCorner.data);
+    const mediamCentroids: centroids[] = [];
+    oppositeCorner = centroids.reduce((acc, next) => acc.distance > next.distance ? acc : next).end;
+    for (const corner of adjacentCorners) {
+      const { path, distance } = graph.shortestPathDijkstra(oppositeCorner, corner);
+
+      mediamCentroids.push({ start: firstCorner, end: corner, centroid: path[distance / 2], distance });
+    }
+
+    const allCentroids = [...mediamCentroids, ...centroids].filter((centroid, index, candidates) =>
+      candidates.some((candidate, candidateIndex) =>
+        candidateIndex !== index && candidate.distance === centroid.distance));
+    console.info('final centroids', allCentroids.length);
+
+    //pair up cenroids with different start and end nodes by id
     return 0;
   }
 
