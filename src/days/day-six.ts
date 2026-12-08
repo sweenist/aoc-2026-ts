@@ -10,14 +10,17 @@ interface centroids {
 }
 
 type nodeLocation = 'isEdge' | 'isCorner' | 'isQuad' | 'isOther';
+const edgeLocations = ['bottom', 'left', 'top', 'right'] as const;
+type edgeLocation = typeof edgeLocations[number];
 
 export class DaySix extends AbstractDay {
 
   override partOne(example: Example): number {
+    //Corners: 753, 285, 1437,1000
     const lines = this.readFile<string[]>(6, example);
     const graph = new Graph<number>();
     this.detangle(lines, graph);
-    this.findCenter(graph);
+    this.traverseEdges(graph);
 
     return 0;
   }
@@ -53,6 +56,7 @@ export class DaySix extends AbstractDay {
         maxDistance = distance;
         oppositeCorner = corner;
       }
+      console.info(`Corners: ${firstCorner.data}, ${corner.data}`)
       centroids.push({ start: firstCorner, end: corner, centroid: path[distance / 2], distance });
     }
 
@@ -76,25 +80,50 @@ export class DaySix extends AbstractDay {
 
   traverseEdges(graph: Graph<number>) {
     // non-directed graphs double up edges because to -> from and from -> to
-    const firstCorner = Array.from(graph.nodes.values()).find((node) => node.edges.size === 4)!;
-    const visitedNodes: Node<number>[] = [firstCorner];
+    let singleCorner = Array.from(graph.nodes.values()).find((node) => node.edges.size === 4)!;
+    const visitedNodes: Set<Node<number>> = new Set<Node<number>>([singleCorner]);
+    const edgeCollections: Record<edgeLocation, Node<number>[]> = {
+      bottom: [],
+      left: [],
+      top: [],
+      right: []
+    };
 
-    this.buildEdges(Array.from(firstCorner.edges)![0], visitedNodes)
+    this.buildEdges(Array.from(singleCorner.edges).find((n) => n.source === singleCorner)!, visitedNodes, edgeCollections['bottom']);
+    const len = edgeCollections['bottom'].length
+    console.info(`Bottom has edge ${edgeCollections['bottom'].length}. 0 ?= ${edgeCollections['left'].length} for other`)
+    console.info(`first/last: ${edgeCollections['bottom'][0].data}, ${edgeCollections['bottom'][len - 1].data}`)
   }
 
-  buildEdges(edge: Edge<number>, visitedNodes: Node<number>[]) {
-    const node = [edge.source, edge.target].filter((n) => !visitedNodes.includes(n))[0];
-    visitedNodes.push(node);
+  buildEdges(edge: Edge<number>, visitedNodes: Set<Node<number>>, edgeNodes: Node<number>[]) {
+    const node = edge.target;
+    visitedNodes.add(node);
+    const directedEdges = Array.from(node.edges).filter((n) => n !== edge && n.source === node && !visitedNodes.has(n.target));
 
-    if (this.getNodeLocation(node) === 'isEdge')
-      for (const nextEdge of node.edges) {
-        if (nextEdge === edge)
-          continue;
+    switch (this.getNodeLocation(node)) {
+      case 'isEdge':
+        for (const nextEdge of directedEdges) {
 
-        this.buildEdges(nextEdge, visitedNodes);
-      }
-
+          console.info(`\tChecking ${edge.source.data}->${edge.target.data}`)
+          edgeNodes.push(node);
+          this.buildEdges(nextEdge, visitedNodes, edgeNodes);
+        }
+        return;
+      case 'isCorner':
+        for (const nextEdge of node.edges) {
+          console.info(`Node ${node.data} is terminal corner`)
+          edgeNodes.push(node);
+          visitedNodes.delete(node);
+          return;
+        }
+      case 'isQuad':
+        return;
+      case 'isOther':
+        console.info(`Node ${node.data} had ${node.edges} edges`)
+        return;
+    }
   }
+
 
   getNodeLocation(node: Node<number>): nodeLocation {
     const edgeCount = Array.from(node.edges).length / 2;
