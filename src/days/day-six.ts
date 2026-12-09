@@ -18,6 +18,9 @@ export class DaySix extends AbstractDay {
   }
 
   override partTwo(example: Example): number {
+    const lines = this.readFile<string[]>(6, example);
+    const graph = new Graph<number>();
+    this.detangle(lines, graph);
 
     return 0;
   }
