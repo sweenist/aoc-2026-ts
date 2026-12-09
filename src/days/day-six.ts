@@ -21,7 +21,8 @@ export class DaySix extends AbstractDay {
     const lines = this.readFile<string[]>(6, example);
     const graph = new Graph<number>();
     this.detangle(lines, graph);
-    return this.traverseEdges(graph);
+    const edgeCollections = this.traverseEdges(graph);
+    return this.findCenter(graph, edgeCollections)
   }
 
   override partTwo(example: Example): number {
@@ -41,7 +42,7 @@ export class DaySix extends AbstractDay {
     }
   }
 
-  traverseEdges(graph: Graph<number>): number {
+  traverseEdges(graph: Graph<number>): Record<edgeLocation, Node<number>[]> {
     // non-directed graphs double up edges because to -> from and from -> to
     let singleCorner = Array.from(graph.nodes.values()).find((node) => node.edges.size === 4)!;
     const visitedNodes: Set<Node<number>> = new Set<Node<number>>([singleCorner, ...Array.from(graph.nodes.values()).filter((node) => node.edges.size > 6)]);
@@ -58,7 +59,7 @@ export class DaySix extends AbstractDay {
     edgeCollections['left'].push(this.buildEdgePath(this.getNextCornerEdge(edgeCollections, 'right')!, visitedNodes, edgeCollections['top'])!);
     this.buildEdgePath(this.getNextCornerEdge(edgeCollections, 'top')!, visitedNodes, edgeCollections['left']);
 
-    return this.findCenter(graph, edgeCollections)
+    return edgeCollections;
   }
 
   buildEdgePath(edge: Edge<number>, visitedNodes: Set<Node<number>>, edgeNodes: Node<number>[]): Node<number> | undefined {
