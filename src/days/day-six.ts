@@ -1,14 +1,6 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Example } from '../types.ts';
 import { Edge, Graph, Node } from 'excalibur';
-import { log } from '../utils.ts';
-
-interface centroids {
-  start: Node<number>,
-  end: Node<number>,
-  centroid: Node<number>,
-  distance: number
-}
 
 type nodeLocation = 'isEdge' | 'isCorner' | 'isQuad' | 'isOther';
 const edgeLocations = ['bottom', 'left', 'top', 'right'] as const;
@@ -26,6 +18,7 @@ export class DaySix extends AbstractDay {
   }
 
   override partTwo(example: Example): number {
+
     return 0;
   }
 
