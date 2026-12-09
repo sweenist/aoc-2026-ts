@@ -1,6 +1,7 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Example } from '../types.ts';
 import { Edge, Graph, Node } from 'excalibur';
+import { log } from '../utils.ts';
 
 interface centroids {
   start: Node<number>,
@@ -20,9 +21,7 @@ export class DaySix extends AbstractDay {
     const lines = this.readFile<string[]>(6, example);
     const graph = new Graph<number>();
     this.detangle(lines, graph);
-    this.traverseEdges(graph);
-
-    return 0;
+    return this.traverseEdges(graph);
   }
 
   override partTwo(example: Example): number {
@@ -42,60 +41,48 @@ export class DaySix extends AbstractDay {
     }
   }
 
-  traverseEdges(graph: Graph<number>) {
+  traverseEdges(graph: Graph<number>): number {
     // non-directed graphs double up edges because to -> from and from -> to
     let singleCorner = Array.from(graph.nodes.values()).find((node) => node.edges.size === 4)!;
     const visitedNodes: Set<Node<number>> = new Set<Node<number>>([singleCorner, ...Array.from(graph.nodes.values()).filter((node) => node.edges.size > 6)]);
     const edgeCollections: Record<edgeLocation, Node<number>[]> = {
-      bottom: [],
+      bottom: [singleCorner],
       left: [],
       top: [],
       right: []
     };
 
-    this.buildEdges(Array.from(singleCorner.edges).find((n) => n.source === singleCorner)!, visitedNodes, edgeCollections['bottom']);
-    console.info(`Was ${visitedNodes.delete(singleCorner) ? '' : 'not '}able to remove prime corner`);
-    this.buildEdges(this.getNextCornerEdge(edgeCollections, 'bottom')!, visitedNodes, edgeCollections['right']);
-    this.buildEdges(this.getNextCornerEdge(edgeCollections, 'right')!, visitedNodes, edgeCollections['top']);
-    this.buildEdges(this.getNextCornerEdge(edgeCollections, 'top')!, visitedNodes, edgeCollections['left']);
+    edgeCollections['right'].push(this.buildEdgePath(Array.from(singleCorner.edges).find((n) => n.source === singleCorner)!, visitedNodes, edgeCollections['bottom'])!);
+    visitedNodes.delete(singleCorner);
+    edgeCollections['top'].push(this.buildEdgePath(this.getNextCornerEdge(edgeCollections, 'bottom')!, visitedNodes, edgeCollections['right'])!);
+    edgeCollections['left'].push(this.buildEdgePath(this.getNextCornerEdge(edgeCollections, 'right')!, visitedNodes, edgeCollections['top'])!);
+    this.buildEdgePath(this.getNextCornerEdge(edgeCollections, 'top')!, visitedNodes, edgeCollections['left']);
 
-    const len = edgeCollections['bottom'].length
-    console.info(`Bottom has edge ${edgeCollections['bottom'].length}.`)
-    console.info(`Right has edge ${edgeCollections['right'].length}.`)
-    console.info(`Top has edge ${edgeCollections['top'].length}.`)
-    console.info(`Left has edge ${edgeCollections['left'].length}.`)
-    console.info(`first/last: ${edgeCollections['bottom'][0].data}, ${edgeCollections['bottom'][len - 1].data}`)
-    console.info(`first/last: ${edgeCollections['right'][0].data}, ${edgeCollections['right'][len - 1].data}`)
-    console.info(`first/last: ${edgeCollections['top'][0].data}, ${edgeCollections['top'][len - 1].data}`)
-    console.info(`first/last: ${edgeCollections['left'][0].data}, ${edgeCollections['left'][len - 1].data}`)
+    return this.findCenter(graph, edgeCollections)
   }
 
-  buildEdges(edge: Edge<number>, visitedNodes: Set<Node<number>>, edgeNodes: Node<number>[]) {
+  buildEdgePath(edge: Edge<number>, visitedNodes: Set<Node<number>>, edgeNodes: Node<number>[]): Node<number> | undefined {
     const node = edge.target;
     const isNewVisitor = visitedNodes.add(node);
-    console.info(`node: ${node.data}, ${isNewVisitor ? "new encounter" : "previously visited"}`)
     const directedEdges = Array.from(node.edges).filter((n) => n !== edge && n.source === node && !visitedNodes.has(n.target));
 
     switch (this.getNodeLocation(node)) {
       case 'isEdge':
         if (!isNewVisitor)
-          return;
+          break;
         for (const nextEdge of directedEdges) {
-
-          console.info(`\tChecking ${nextEdge.source.data}->${nextEdge.target.data}`)
           edgeNodes.push(node);
-          this.buildEdges(nextEdge, visitedNodes, edgeNodes);
+          return this.buildEdgePath(nextEdge, visitedNodes, edgeNodes);
         }
-        return;
       case 'isCorner':
         console.info(`Node ${node.data} is terminal corner`)
         edgeNodes.push(node);
-        return;
+        return node;
       case 'isQuad':
-        return;
+        break;
       case 'isOther':
         console.info(`Node ${node.data} had ${node.edges} edges`)
-        return;
+        break;
     }
   }
 
@@ -119,6 +106,18 @@ export class DaySix extends AbstractDay {
       default:
         return 'isOther';
     }
+  }
+
+  findCenter(graph: Graph<number>, edges: Record<edgeLocation, Node<number>[]>): number {
+    const midIndex = Math.floor(edges['bottom'].length / 2);
+    const verticalPath = this.getCenter(graph.shortestPathDijkstra(edges['bottom'][midIndex], edges['top'][midIndex]));
+    const horizontalPath = this.getCenter(graph.shortestPathDijkstra(edges['left'][midIndex], edges['right'][midIndex]));
+
+    return verticalPath === horizontalPath ? verticalPath : 0;
+  }
+
+  getCenter(nodePath: { path: Node<number>[], distance: number }) {
+    return nodePath.path[Math.floor(nodePath.distance / 2)].data;
   }
 
   tryAddNode(graph: Graph<number>, nodeId: number): Node<number> {
