@@ -94,7 +94,7 @@ export class DaySix extends AbstractDay {
     const matrix = this.fillGraph(edgeCollections);
     const answer = this.quantize(matrix, example ? exampleOrientation : realOrientation, example ? 7 : 2026);
 
-    log.warn(`The answer to Day 6 Part 2 ${example ? '(example) ' : ''}is ${answer}`);
+    log.warn(`The answer to Day 6 Part 2 ${example ? '(example) ' : ''}is ${answer.x},${answer.y}`);
     return -1;
   }
 
