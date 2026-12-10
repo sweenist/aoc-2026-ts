@@ -170,7 +170,7 @@ export class DaySix extends AbstractDay {
   fillGraph(edges: Record<edgeLocation, PositionalNode[]>): PositionalNode[] {
     const length = edges['top'].length;
     const quads = uniqBy([...edges['bottom'], ...edges['right'], ...edges['top'], ...edges['left']],
-      (pn) => pn.node.data
+      (pn) => pn.id
     );
 
     for (let y = 1; y < length - 1; y++) {
@@ -189,7 +189,7 @@ export class DaySix extends AbstractDay {
       }
     }
 
-    return uniqBy(quads, (pn) => pn.node.data);
+    return uniqBy(quads, (pn) => pn.id);
   }
 
   getNextCornerEdge(collection: Record<edgeLocation, PositionalNode[]>, location: edgeLocation): Edge<number> | undefined {
@@ -233,10 +233,10 @@ export class DaySix extends AbstractDay {
 
   quantize(nodes: PositionalNode[], expected: Record<number, Point>, nodeToFind: number): Point {
     const nodeIds = [1, 2, 3, nodeToFind];
-    const subset = nodes.filter((node) => nodeIds.some((d) => d === node.node.data));
+    const subset = nodes.filter((node) => nodeIds.some((d) => d === node.id));
 
-    const translationVector = pointDelta(expected[1], subset.find((node) => node.node.data === 1)!.point);
-    const answerNode = subset.find((node) => node.node.data === nodeToFind)!;
+    const translationVector = pointDelta(expected[1], subset.find((node) => node.id === 1)!.point);
+    const answerNode = subset.find((node) => node.id === nodeToFind)!;
 
     for (const posNode of subset) {
       posNode.translate(translationVector);
@@ -250,7 +250,7 @@ export class DaySix extends AbstractDay {
 
   aligned(nodes: PositionalNode[], expected: Record<number, Point>): boolean {
     return nodes.every((node) => {
-      const target = expected[node.node.data];
+      const target = expected[node.id];
       return node.modifiedPoint.x === target.x && node.modifiedPoint.y === target.y;
     });
   }
