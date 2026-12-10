@@ -85,8 +85,9 @@ export class DaySix extends AbstractDay {
     const graph = new Graph<number>();
     this.detangle(lines, graph);
     const edgeCollections = this.traverseEdges(graph);
+    const centerPoint = { x: edgeCollections['bottom'].length / 2, y: edgeCollections['left'].length / 2 };
     const matrix = this.fillGraph(edgeCollections);
-    const answer = this.quantize(matrix, example ? exampleOrientation : realOrientation, example ? 7 : 2026);
+    const answer = this.quantize(matrix, centerPoint, example ? exampleOrientation : realOrientation, example ? 7 : 2026);
 
     log.warn(`The answer to Day 6 Part 2 ${example ? '(example) ' : ''}is ${answer}`);
     return -1;
@@ -225,7 +226,7 @@ export class DaySix extends AbstractDay {
     return possibleNode ? possibleNode[1] : graph.addNode(nodeId);
   }
 
-  quantize(nodes: PositionalNode[], expected: Record<number, Point>, nodeToFind: number): Point {
+  quantize(nodes: PositionalNode[], centerPoint: Record<number, Point>, expected: Record<number, Point>, nodeToFind: number): Point {
     const candidates = [1, 2, 3, nodeToFind];
     const subset = nodes.filter((node) => candidates.some((d) => node.node.data));
 
@@ -237,6 +238,7 @@ export class DaySix extends AbstractDay {
       const prime = expected[index];
 
       console.info(`${index}: ${original.point.x}, ${original.point.y} -> ${prime.x}, ${prime.y}`)
+
     }
     return { x: 0, y: 0 }
   }
