@@ -1,6 +1,7 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Example, Point } from '../types.ts';
 import { Edge, Graph, Node } from 'excalibur';
+import { intersection, uniqBy } from 'es-toolkit';
 
 type nodeLocation = 'isEdge' | 'isCorner' | 'isQuad' | 'isOther';
 const edgeLocations = ['bottom', 'left', 'top', 'right'] as const;
@@ -29,6 +30,15 @@ class PositionalNode {
   node: Node<number>;
   point: Point;
   modifiedPoint: Point;
+
+  get edges(): Edge<number>[] {
+    return Array.from(this.node.edges);
+  }
+
+  get edgeTargets(): Node<number>[] {
+    return this.edges.filter((edge) => edge.source === this.node)
+      .map((edge) => edge.target);
+  }
 }
 
 export class DaySix extends AbstractDay {
@@ -47,7 +57,8 @@ export class DaySix extends AbstractDay {
     const graph = new Graph<number>();
     this.detangle(lines, graph);
     const edgeCollections = this.traverseEdges(graph);
-    // Associate Point With Node, source node of edge to target and proliferate
+    const matrix = this.fillGraph(edgeCollections);
+    console.info(`Counts: ${matrix.length}`);
     // rotational and mirroring axes (size/2)
     // find 1,2,3, 2026
 
@@ -103,7 +114,7 @@ export class DaySix extends AbstractDay {
 
     const lastNodePosition = edgeNodes[edgeNodes.length - 1].point;
     const newNodePosition: Point = { x: lastNodePosition.x + growthVector.x, y: lastNodePosition.y + growthVector.y };
-
+    console.info(`Node: ${node.data}, position: ${newNodePosition.x}, ${newNodePosition.y}`)
     switch (this.getNodeLocation(node)) {
       case 'isEdge':
         if (!isNewVisitor)
@@ -121,6 +132,29 @@ export class DaySix extends AbstractDay {
       case 'isOther':
         break;
     }
+  }
+
+  fillGraph(edges: Record<edgeLocation, PositionalNode[]>): PositionalNode[] {
+    const quads: PositionalNode[] = [];
+    const length = edges['top'].length;
+
+    for (let y = 1; y < length - 2; y++) {
+      let leftPosNode = edges['left'][length - y - 1];
+
+      for (let x = 1; x < length - 2; x++) {
+        let bottomPosNode = y === 1 ? edges['bottom'][x] : quads.find((pn) => pn.point.x === x && pn.point.y === y - 1);
+        if (!bottomPosNode) throw new Error(`No positional Node found at ${x}, ${y - 1}`);
+
+        let quadNode = intersection(leftPosNode.edgeTargets, bottomPosNode.edgeTargets)[0];
+        leftPosNode = new PositionalNode(quadNode, { x, y });
+        quads.push(leftPosNode);
+        console.info(`\tAdded Node at ${x}, ${y}`)
+      }
+    }
+    const combinedEdges = uniqBy([...edges['bottom'], ...edges['right'], ...edges['top'], ...edges['left']],
+      (pn) => pn.node.data
+    );
+    return [...combinedEdges, ...quads]
   }
 
   getNextCornerEdge(collection: Record<edgeLocation, PositionalNode[]>, location: edgeLocation): Edge<number> | undefined {
