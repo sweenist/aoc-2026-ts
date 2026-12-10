@@ -18,6 +18,19 @@ const realOrientation: Record<number, Point> = {
   2: { x: 29, y: 59 },
   3: { x: 56, y: 35 },
 }
+
+class PositionalNode {
+  constructor(node: Node<number>, point: Point) {
+    this.node = node;
+    this.point = point;
+    this.modifiedPoint = point;
+  }
+
+  node: Node<number>;
+  point: Point;
+  modifiedPoint: Point;
+}
+
 export class DaySix extends AbstractDay {
 
   override partOne(example: Example): number {
@@ -54,56 +67,67 @@ export class DaySix extends AbstractDay {
     }
   }
 
-  traverseEdges(graph: Graph<number>): Record<edgeLocation, Node<number>[]> {
+  traverseEdges(graph: Graph<number>): Record<edgeLocation, PositionalNode[]> {
     // non-directed graphs double up edges because to -> from and from -> to
     let singleCorner = Array.from(graph.nodes.values()).find((node) => node.edges.size === 4)!;
     const visitedNodes: Set<Node<number>> = new Set<Node<number>>([singleCorner, ...Array.from(graph.nodes.values()).filter((node) => node.edges.size > 6)]);
-    const edgeCollections: Record<edgeLocation, Node<number>[]> = {
-      bottom: [singleCorner],
+    const edgeCollections: Record<edgeLocation, PositionalNode[]> = {
+      bottom: [new PositionalNode(singleCorner, { x: 0, y: 0 })],
       left: [],
       top: [],
       right: []
     };
 
-    edgeCollections['right'].push(this.buildEdgePath(Array.from(singleCorner.edges).find((n) => n.source === singleCorner)!, visitedNodes, edgeCollections['bottom'])!);
+    const growthVectors: Record<edgeLocation, Point> = {
+      //left and right y's are flipped because the edges are built following the outside edge continuously
+      bottom: { x: 1, y: 0 },
+      left: { x: 0, y: -1 },
+      top: { x: -1, y: 0 },
+      right: { x: 0, y: 1 }
+    };
+
+    edgeCollections['right'].push(this.buildEdgePath(Array.from(singleCorner.edges).find((n) => n.source === singleCorner)!, visitedNodes, edgeCollections['bottom'], growthVectors['bottom'])!);
     visitedNodes.delete(singleCorner);
-    edgeCollections['top'].push(this.buildEdgePath(this.getNextCornerEdge(edgeCollections, 'bottom')!, visitedNodes, edgeCollections['right'])!);
-    edgeCollections['left'].push(this.buildEdgePath(this.getNextCornerEdge(edgeCollections, 'right')!, visitedNodes, edgeCollections['top'])!);
-    this.buildEdgePath(this.getNextCornerEdge(edgeCollections, 'top')!, visitedNodes, edgeCollections['left']);
+    edgeCollections['top'].push(this.buildEdgePath(this.getNextCornerEdge(edgeCollections, 'bottom')!, visitedNodes, edgeCollections['right'], growthVectors['right'])!);
+    edgeCollections['left'].push(this.buildEdgePath(this.getNextCornerEdge(edgeCollections, 'right')!, visitedNodes, edgeCollections['top'], growthVectors['top'])!);
+    this.buildEdgePath(this.getNextCornerEdge(edgeCollections, 'top')!, visitedNodes, edgeCollections['left'], growthVectors['left']);
 
     return edgeCollections;
   }
 
-  buildEdgePath(edge: Edge<number>, visitedNodes: Set<Node<number>>, edgeNodes: Node<number>[]): Node<number> | undefined {
+  buildEdgePath(edge: Edge<number>, visitedNodes: Set<Node<number>>, edgeNodes: PositionalNode[], growthVector: Point): PositionalNode | undefined {
     const node = edge.target;
     const isNewVisitor = visitedNodes.add(node);
-    const directedEdges = Array.from(node.edges).filter((n) => n !== edge && n.source === node && !visitedNodes.has(n.target));
+    const directedEdges = Array.from(node.edges)
+      .filter((n) => n !== edge && n.source === node && !visitedNodes.has(n.target));
+
+    const lastNodePosition = edgeNodes[edgeNodes.length - 1].point;
+    const newNodePosition: Point = { x: lastNodePosition.x + growthVector.x, y: lastNodePosition.y + growthVector.y };
 
     switch (this.getNodeLocation(node)) {
       case 'isEdge':
         if (!isNewVisitor)
           break;
         for (const nextEdge of directedEdges) {
-          edgeNodes.push(node);
-          return this.buildEdgePath(nextEdge, visitedNodes, edgeNodes);
+          edgeNodes.push(new PositionalNode(node, newNodePosition));
+          return this.buildEdgePath(nextEdge, visitedNodes, edgeNodes, growthVector);
         }
       case 'isCorner':
         console.info(`Node ${node.data} is terminal corner`)
-        edgeNodes.push(node);
-        return node;
+        const cornerNode = new PositionalNode(node, newNodePosition);
+        edgeNodes.push(cornerNode);
+        return cornerNode;
       case 'isQuad':
-        break;
       case 'isOther':
-        console.info(`Node ${node.data} had ${node.edges} edges`)
         break;
     }
   }
 
-  getNextCornerEdge(collection: Record<edgeLocation, Node<number>[]>, location: edgeLocation): Edge<number> | undefined {
+  getNextCornerEdge(collection: Record<edgeLocation, PositionalNode[]>, location: edgeLocation): Edge<number> | undefined {
     const length = collection[location].length;
-    const node = collection[location][length - 1]
-    const existingAdjacentNode = collection[location][length - 2];
-    return Array.from(collection[location][length - 1].edges)
+    const node = collection[location][length - 1].node;
+    const existingAdjacentNode = collection[location][length - 2].node;
+    return Array.from(collection[location][length - 1].node.edges)
       .find((edge) => edge.source === node && edge.target !== existingAdjacentNode);
   }
 
@@ -121,10 +145,10 @@ export class DaySix extends AbstractDay {
     }
   }
 
-  findCenter(graph: Graph<number>, edges: Record<edgeLocation, Node<number>[]>): number {
+  findCenter(graph: Graph<number>, edges: Record<edgeLocation, PositionalNode[]>): number {
     const midIndex = Math.floor(edges['bottom'].length / 2);
-    const verticalPath = this.getCenter(graph.shortestPathDijkstra(edges['bottom'][midIndex], edges['top'][midIndex]));
-    const horizontalPath = this.getCenter(graph.shortestPathDijkstra(edges['left'][midIndex], edges['right'][midIndex]));
+    const verticalPath = this.getCenter(graph.shortestPathDijkstra(edges['bottom'][midIndex].node, edges['top'][midIndex].node));
+    const horizontalPath = this.getCenter(graph.shortestPathDijkstra(edges['left'][midIndex].node, edges['right'][midIndex].node));
 
     return verticalPath === horizontalPath ? verticalPath : 0;
   }
