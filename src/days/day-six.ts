@@ -2,6 +2,7 @@ import { AbstractDay } from './abstract-day.ts';
 import type { Example, Point } from '../types.ts';
 import { Edge, Graph, Node } from 'excalibur';
 import { difference, intersection, uniqBy } from 'es-toolkit';
+import { log } from '../utils.ts';
 
 type nodeLocation = 'isEdge' | 'isCorner' | 'isQuad' | 'isOther';
 const edgeLocations = ['bottom', 'left', 'top', 'right'] as const;
@@ -85,12 +86,12 @@ export class DaySix extends AbstractDay {
     this.detangle(lines, graph);
     const edgeCollections = this.traverseEdges(graph);
     const matrix = this.fillGraph(edgeCollections);
-    console.info(`Counts: ${matrix.length}`);
-    // rotational and mirroring axes (size/2)
-    // find 1,2,3, 2026
+    const answer = this.quantize(matrix, example ? exampleOrientation : realOrientation, example ? 7 : 2026);
 
-    return 0;
+    log.warn(`The answer to Day 6 Part 2 ${example ? '(example) ' : ''}is ${answer}`);
+    return -1;
   }
+
 
   detangle(lights: string[], graph: Graph<number>) {
 
@@ -222,5 +223,21 @@ export class DaySix extends AbstractDay {
   tryAddNode(graph: Graph<number>, nodeId: number): Node<number> {
     const possibleNode = Array.from(graph.nodes.entries()).find((node) => node[1].data === nodeId);
     return possibleNode ? possibleNode[1] : graph.addNode(nodeId);
+  }
+
+  quantize(nodes: PositionalNode[], expected: Record<number, Point>, nodeToFind: number): Point {
+    const candidates = [1, 2, 3, nodeToFind];
+    const subset = nodes.filter((node) => candidates.some((d) => node.node.data));
+
+    const targetNode = subset.find((pn) => pn.node.data === nodeToFind)!;
+    console.info(`\n${nodeToFind}: ${targetNode.point.x}, ${targetNode.point.y}`);
+
+    for (let index = 1; index <= 3; index++) {
+      const original = subset.find((node) => node.node.data === index)!;
+      const prime = expected[index];
+
+      console.info(`${index}: ${original.point.x}, ${original.point.y} -> ${prime.x}, ${prime.y}`)
+    }
+    return { x: 0, y: 0 }
   }
 }
