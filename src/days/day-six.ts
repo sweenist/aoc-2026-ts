@@ -39,6 +39,33 @@ class PositionalNode {
     return this.edges.filter((edge) => edge.source === this.node)
       .map((edge) => edge.target);
   }
+
+  flip(direction: Direction, maxima: number): Point {
+    switch (direction) {
+      case 'VERTICAL':
+        this.modifiedPoint = { x: this.modifiedPoint.x, y: maxima - this.modifiedPoint.y };
+      case 'HORIZONTAL':
+        this.modifiedPoint = { x: maxima - this.modifiedPoint.x, y: this.modifiedPoint.y };
+    }
+    return this.modifiedPoint;
+  }
+
+  rotate(rotation: Rotation, centerPoint: Point): Point {
+    const delta: Point = {
+      x: this.modifiedPoint.x - centerPoint.x,
+      y: this.modifiedPoint.y - centerPoint.y
+    };
+
+    switch (rotation) {
+      case 90:
+        this.modifiedPoint = { x: centerPoint.x + delta.y, y: centerPoint.y - delta.x };
+      case -90:
+        this.modifiedPoint = { x: centerPoint.x - delta.y, y: centerPoint.y + delta.x };
+      case 180:
+        this.modifiedPoint = { x: centerPoint.x - delta.x, y: centerPoint.y - delta.y };
+    }
+    return this.modifiedPoint;
+  }
 }
 
 export class DaySix extends AbstractDay {
@@ -194,27 +221,5 @@ export class DaySix extends AbstractDay {
   tryAddNode(graph: Graph<number>, nodeId: number): Node<number> {
     const possibleNode = Array.from(graph.nodes.entries()).find((node) => node[1].data === nodeId);
     return possibleNode ? possibleNode[1] : graph.addNode(nodeId);
-  }
-
-  flip(direction: Direction, maxima: number, point: Point): Point {
-    switch (direction) {
-      case 'VERTICAL':
-        return { x: point.x, y: maxima - point.y };
-      case 'HORIZONTAL':
-        return { x: maxima - point.x, y: point.y };
-    }
-  }
-
-  rotate(rotation: Rotation, centerPoint: Point, point: Point): Point {
-    const delta: Point = { x: point.x - centerPoint.x, y: point.y - centerPoint.y };
-
-    switch (rotation) {
-      case 90:
-        return { x: centerPoint.x + delta.y, y: centerPoint.y - delta.x };
-      case -90:
-        return { x: centerPoint.x - delta.y, y: centerPoint.y + delta.x };
-      case 180:
-        return { x: centerPoint.x - delta.x, y: centerPoint.y - delta.y };
-    }
   }
 }
