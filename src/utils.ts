@@ -1,4 +1,4 @@
-import { Point } from "./types";
+import type { Point } from "./types";
 
 export const toolkitPipe = (value: any, ...funcs: Function[]) => {
   return funcs.reduce((prev, func) => func(prev), value);
@@ -19,4 +19,8 @@ export { log };
 
 export const pointDelta = (og: Point, prime: Point): Point => {
   return { x: og.x - prime.x, y: og.y - prime.y };
+};
+
+export const shiftPoint = (point: Point, vector: Point): Point => {
+  return { x: point.x + vector.x, y: point.y + vector.y };
 }

@@ -2,7 +2,7 @@ import { AbstractDay } from './abstract-day.ts';
 import type { Example, Point } from '../types.ts';
 import { Edge, Graph, Node } from 'excalibur';
 import { difference, intersection, uniqBy } from 'es-toolkit';
-import { log } from '../utils.ts';
+import { log, shiftPoint } from '../utils.ts';
 
 type nodeLocation = 'isEdge' | 'isCorner' | 'isQuad' | 'isOther';
 const edgeLocations = ['bottom', 'left', 'top', 'right'] as const;
@@ -39,6 +39,10 @@ class PositionalNode {
   get edgeTargets(): Node<number>[] {
     return this.edges.filter((edge) => edge.source === this.node)
       .map((edge) => edge.target);
+  }
+
+  translate(vector: Point) {
+    this.modifiedPoint = shiftPoint(this.point, vector);
   }
 
   flip(direction: Direction, maxima: number): Point {
