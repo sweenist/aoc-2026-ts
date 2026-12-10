@@ -2,7 +2,7 @@ import { AbstractDay } from './abstract-day.ts';
 import type { Example, Point } from '../types.ts';
 import { Edge, Graph, Node } from 'excalibur';
 import { difference, intersection, uniqBy } from 'es-toolkit';
-import { log, shiftPoint } from '../utils.ts';
+import { log, pointDelta, shiftPoint } from '../utils.ts';
 
 type nodeLocation = 'isEdge' | 'isCorner' | 'isQuad' | 'isOther';
 const edgeLocations = ['bottom', 'left', 'top', 'right'] as const;
@@ -23,11 +23,13 @@ const realOrientation: Record<number, Point> = {
 
 class PositionalNode {
   constructor(node: Node<number>, point: Point) {
+    this.id = node.data;
     this.node = node;
     this.point = point;
     this.modifiedPoint = point;
   }
 
+  id: number;
   node: Node<number>;
   point: Point;
   modifiedPoint: Point;
@@ -230,19 +232,26 @@ export class DaySix extends AbstractDay {
   }
 
   quantize(nodes: PositionalNode[], expected: Record<number, Point>, nodeToFind: number): Point {
-    const candidates = [1, 2, 3, nodeToFind];
-    const subset = nodes.filter((node) => candidates.some((d) => node.node.data));
+    const nodeIds = [1, 2, 3, nodeToFind];
+    const subset = nodes.filter((node) => nodeIds.some((d) => d === node.node.data));
 
-    const targetNode = subset.find((pn) => pn.node.data === nodeToFind)!;
-    console.info(`\n${nodeToFind}: ${targetNode.point.x}, ${targetNode.point.y}`);
+    const translationVector = pointDelta(expected[1], subset.find((node) => node.node.data === 1)!.point);
+    const answerNode = subset.find((node) => node.node.data === nodeToFind)!;
 
-    for (let index = 1; index <= 3; index++) {
-      const original = subset.find((node) => node.node.data === index)!;
-      const prime = expected[index];
-
-      console.info(`${index}: ${original.point.x}, ${original.point.y} -> ${prime.x}, ${prime.y}`)
-
+    for (const posNode of subset) {
+      posNode.translate(translationVector);
+      // console.info(`${posNode.id}: ${posNode.modifiedPoint.x}, ${posNode.modifiedPoint.y} expecting ${expected[posNode.id].x},${expected[posNode.id].y}`)
     }
-    return { x: 0, y: 0 }
+
+
+
+    return answerNode.modifiedPoint;
+  }
+
+  aligned(nodes: PositionalNode[], expected: Record<number, Point>): boolean {
+    return nodes.every((node) => {
+      const target = expected[node.node.data];
+      return node.modifiedPoint.x === target.x && node.modifiedPoint.y === target.y;
+    });
   }
 }
