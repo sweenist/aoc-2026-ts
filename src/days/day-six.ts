@@ -47,19 +47,18 @@ class PositionalNode {
   }
 
   get quadrant(): Quadrant {
-    const normlized = pointDelta(this.relativeLocation, this.origin);
-    console.info(`Normalized origin: ${normlized.x}, ${normlized.y}`)
-    if (normlized.x === 0 && normlized.y == 0)
+    const normalized = pointDelta(this.relativeLocation, this.origin);
+    if (normalized.x === 0 && normalized.y == 0)
       return 'ORIGIN';
-    else if (normlized.x === 0 || normlized.y == 0)
+    else if (normalized.x === 0 || normalized.y == 0)
       return 'AXIS';
-    else if (normlized.x > 0)
-      if (normlized.y > 0)
+    else if (normalized.x > 0)
+      if (normalized.y > 0)
         return 'I';
       else
         return 'II';
     else
-      if (normlized.y > 0)
+      if (normalized.y > 0)
         return 'IV';
       else
         return 'III';
@@ -68,20 +67,19 @@ class PositionalNode {
   get targetQuadrant(): Quadrant | undefined {
     if (!this.target) return undefined;
 
-    const normlized = pointDelta(this.target, this.origin);
-    console.info(`Normalized target origin: ${normlized.x}, ${normlized.y}`)
+    const normalized = pointDelta(this.target, this.origin);
 
-    if (normlized.x === 0 && normlized.y == 0)
+    if (normalized.x === 0 && normalized.y == 0)
       return 'ORIGIN';
-    else if (normlized.x === 0 || normlized.y == 0)
+    else if (normalized.x === 0 || normalized.y == 0)
       return 'AXIS';
-    else if (normlized.x > 0)
-      if (normlized.y > 0)
+    else if (normalized.x > 0)
+      if (normalized.y > 0)
         return 'I';
       else
         return 'II';
     else
-      if (normlized.y > 0)
+      if (normalized.y > 0)
         return 'IV';
       else
         return 'III';
@@ -128,6 +126,16 @@ class PositionalNode {
 
   setTarget(point: Point) {
     this.target = point;
+  }
+
+  isAligned(): boolean | undefined {
+    if (!this.target)
+      return undefined;
+
+    log.warn(`${this.id} Alignment:, quadrant: ${this.quadrant}, location: ${this.point.x},${this.point.y}`)
+    log.warn(`\t${this.id} Target quadrant: ${this.targetQuadrant}, location: ${this.target?.x},${this.target?.y}`)
+
+    return this.target.x === this.relativeLocation.x && this.target.y === this.relativeLocation.y;
   }
 }
 
@@ -297,21 +305,30 @@ export class DaySix extends AbstractDay {
 
     const translationVector = pointDelta(expected[1], subset[1].point);
 
-    let instructions: string = '';
-
     for (const id of nodeIds) {
+      log.warn('---INITIAL POSITIONS---')
+      console.info(`${id}, quadrant: ${subset[id].quadrant}, location: ${subset[id].point.x},${subset[id].point.y}`)
       subset[id].translate(translationVector, expected[1]);
       if (id !== nodeToFind)
         subset[id].setTarget(expected[id]);
+      log.warn('---TRANSLATE POSITIONS---')
+
       console.info(`${id}, quadrant: ${subset[id].quadrant}, location: ${subset[id].point.x},${subset[id].point.y}`)
-      log.warn(`\tTarget quadrant: ${subset[id].targetQuadrant}, location: ${subset[id].target?.x},${subset[id].target?.y}`)
+      console.info(`\t${id} Target quadrant: ${subset[id].targetQuadrant}, location: ${subset[id].target?.x},${subset[id].target?.y}`)
+
+      log.warn('---ROTATE POSITIONS---')
+      subset[id].rotate();
+      console.info(`${id}, quadrant: ${subset[id].quadrant}, location: ${subset[id].point.x},${subset[id].point.y}`)
+      console.info(`\t${id} Target quadrant: ${subset[id].targetQuadrant}, location: ${subset[id].target?.x},${subset[id].target?.y}`)
+
+      log.warn('---FLIP POSITIONS---')
+      subset[id].flip('HORIZONTAL')
+      console.info(`${id}, quadrant: ${subset[id].quadrant}, location: ${subset[id].point.x},${subset[id].point.y}`)
+      console.info(`\t${id} Target quadrant: ${subset[id].targetQuadrant}, location: ${subset[id].target?.x},${subset[id].target?.y}`)
     }
 
-    for (let _i = 0; _i < 4; _i++) {
-      //rotate, track instruction
-      //check, track instruction
-      //flip, flip flip
-    }
+    if (subset[2].isAligned() && subset[3].isAligned())
+      return subset[nodeToFind].relativeLocation;
 
     log.warn("Not reorientation worked");
     return subset[nodeToFind].relativeLocation;
