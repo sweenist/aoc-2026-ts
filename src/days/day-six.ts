@@ -95,8 +95,10 @@ class PositionalNode {
     switch (direction) {
       case 'VERTICAL':
         this.point = { x: this.point.x, y: delta(this.point.y, this.origin.y) };
+        break;
       case 'HORIZONTAL':
         this.point = { x: delta(this.point.x, this.origin.x), y: this.point.y };
+        break;
     }
     return this.point;
   }
@@ -314,16 +316,10 @@ export class DaySix extends AbstractDay {
       log.warn('---ROTATE POSITIONS---')
       subset[id].rotate(1);
       console.info(`${id}, quadrant: ${subset[id].quadrant}, location: ${subset[id].point.x},${subset[id].point.y}`)
-      console.info(`\t${id} Target quadrant: ${subset[id].targetQuadrant}, location: ${subset[id].target?.x},${subset[id].target?.y}`)
 
       log.warn('---FLIP POSITIONS---')
       subset[id].flip('VERTICAL')
       console.info(`${id}, quadrant: ${subset[id].quadrant}, location: ${subset[id].point.x},${subset[id].point.y}`)
-      console.info(`\t${id} Target quadrant: ${subset[id].targetQuadrant}, location: ${subset[id].target?.x},${subset[id].target?.y}`)
-
-      subset[id].flip('HORIZONTAL')
-      console.info(`${id}, quadrant: ${subset[id].quadrant}, location: ${subset[id].point.x},${subset[id].point.y}`)
-      console.info(`\t${id} Target quadrant: ${subset[id].targetQuadrant}, location: ${subset[id].target?.x},${subset[id].target?.y}`)
     }
 
     if (subset[2].isAligned() && subset[3].isAligned())
