@@ -11,9 +11,9 @@ type Direction = 'VERTICAL' | 'HORIZONTAL';
 type Quadrant = 'I' | 'II' | 'III' | 'IV' | 'ORIGIN' | 'AXIS';
 
 const exampleOrientation: Record<number, Point> = {
-  1: { x: 0, y: 1 },
-  2: { x: 2, y: 2 },
-  3: { x: 0, y: 0 },
+  1: { x: 11, y: 20 },
+  2: { x: 10, y: 22 },
+  3: { x: 12, y: 20 },
 }
 const realOrientation: Record<number, Point> = {
   1: { x: 47, y: 30 },
@@ -104,22 +104,19 @@ class PositionalNode {
     return this.relativeLocation;
   }
 
-  rotate(): Point {
-    this.rotations++;
+  rotate(rotations: number): Point {
     const delta: Point = {
       x: this.relativeLocation.x - this.origin.x,
       y: this.relativeLocation.y - this.origin.y
     };
 
-    switch (this.rotations) {
+    switch (rotations) {
       case 1:
         this.relativeLocation = { x: this.origin.x + delta.y, y: this.origin.y - delta.x };
       case 2:
         this.relativeLocation = { x: this.origin.x - delta.x, y: this.origin.y - delta.y };
       case 3:
         this.relativeLocation = { x: this.origin.x - delta.y, y: this.origin.y + delta.x };
-      case 4:
-        this.rotations = 0;
     }
     return this.relativeLocation;
   }
@@ -132,7 +129,7 @@ class PositionalNode {
     if (!this.target)
       return undefined;
 
-    log.warn(`${this.id} Alignment:, quadrant: ${this.quadrant}, location: ${this.point.x},${this.point.y}`)
+    log.warn(`${this.id} Alignment:, quadrant: ${this.quadrant}, location: ${this.relativeLocation.x},${this.relativeLocation.y}`)
     log.warn(`\t${this.id} Target quadrant: ${this.targetQuadrant}, location: ${this.target?.x},${this.target?.y}`)
 
     return this.target.x === this.relativeLocation.x && this.target.y === this.relativeLocation.y;
@@ -304,6 +301,8 @@ export class DaySix extends AbstractDay {
     );
 
     const translationVector = pointDelta(expected[1], subset[1].point);
+    console.info(`${subset[1].id}, from: ${subset[1].point.x},${subset[1].point.y} to:${expected[1].x},${expected[1].y}`)
+    console.info(`Translation Vector: ${translationVector.x}, ${translationVector.y}`)
 
     for (const id of nodeIds) {
       log.warn('---INITIAL POSITIONS---')
@@ -317,12 +316,12 @@ export class DaySix extends AbstractDay {
       console.info(`\t${id} Target quadrant: ${subset[id].targetQuadrant}, location: ${subset[id].target?.x},${subset[id].target?.y}`)
 
       log.warn('---ROTATE POSITIONS---')
-      subset[id].rotate();
+      subset[id].rotate(1);
       console.info(`${id}, quadrant: ${subset[id].quadrant}, location: ${subset[id].point.x},${subset[id].point.y}`)
       console.info(`\t${id} Target quadrant: ${subset[id].targetQuadrant}, location: ${subset[id].target?.x},${subset[id].target?.y}`)
 
       log.warn('---FLIP POSITIONS---')
-      subset[id].flip('HORIZONTAL')
+      subset[id].flip('VERTICAL')
       console.info(`${id}, quadrant: ${subset[id].quadrant}, location: ${subset[id].point.x},${subset[id].point.y}`)
       console.info(`\t${id} Target quadrant: ${subset[id].targetQuadrant}, location: ${subset[id].target?.x},${subset[id].target?.y}`)
     }
@@ -332,12 +331,5 @@ export class DaySix extends AbstractDay {
 
     log.warn("Not reorientation worked");
     return subset[nodeToFind].relativeLocation;
-  }
-
-  aligned(nodes: PositionalNode[], expected: Record<number, Point>): boolean {
-    return nodes.every((node) => {
-      const target = expected[node.id];
-      return node.relativeLocation.x === target.x && node.relativeLocation.y === target.y;
-    });
   }
 }
