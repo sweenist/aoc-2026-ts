@@ -112,16 +112,26 @@ class PositionalNode {
     switch (rotations) {
       case 1:
         this.point = { x: this.origin.x + delta.y, y: this.origin.y - delta.x };
+        break;
       case 2:
         this.point = { x: this.origin.x - delta.x, y: this.origin.y - delta.y };
+        break;
       case 3:
         this.point = { x: this.origin.x - delta.y, y: this.origin.y + delta.x };
+        break;
     }
     return this.point;
   }
 
   setTarget(point: Point) {
     this.target = point;
+  }
+
+  printTargetInfo(): void {
+    if (this.target) {
+      const relation = pointDelta(this.target, this.origin);
+      log.warn(`Target relation to origin: ${relation.x},${relation.y}`)
+    }
   }
 
   isAligned(): boolean | undefined {
@@ -306,8 +316,10 @@ export class DaySix extends AbstractDay {
       log.warn('---INITIAL POSITIONS---')
       console.info(`${id}, quadrant: ${subset[id].quadrant}, location: ${subset[id].point.x},${subset[id].point.y}`)
       subset[id].translate(translationVector, expected[1]);
-      if (id !== nodeToFind)
+      if (id !== nodeToFind) {
         subset[id].setTarget(expected[id]);
+        subset[id].printTargetInfo()
+      }
       log.warn('---TRANSLATE POSITIONS---')
 
       console.info(`${id}, quadrant: ${subset[id].quadrant}, location: ${subset[id].point.x},${subset[id].point.y}`)
@@ -315,10 +327,6 @@ export class DaySix extends AbstractDay {
 
       log.warn('---ROTATE POSITIONS---')
       subset[id].rotate(1);
-      console.info(`${id}, quadrant: ${subset[id].quadrant}, location: ${subset[id].point.x},${subset[id].point.y}`)
-
-      log.warn('---FLIP POSITIONS---')
-      subset[id].flip('VERTICAL')
       console.info(`${id}, quadrant: ${subset[id].quadrant}, location: ${subset[id].point.x},${subset[id].point.y}`)
     }
 
