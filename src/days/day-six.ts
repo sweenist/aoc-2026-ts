@@ -26,13 +26,11 @@ class PositionalNode {
     this.id = node.data;
     this.node = node;
     this.point = point;
-    this.relativeLocation = point;
   }
 
   id: number;
   node: Node<number>;
   point: Point;
-  relativeLocation: Point;
   origin: Point = { x: 0, y: 0 }
   rotations: number = 0;
   target?: Point
@@ -47,7 +45,7 @@ class PositionalNode {
   }
 
   get quadrant(): Quadrant {
-    const normalized = pointDelta(this.relativeLocation, this.origin);
+    const normalized = pointDelta(this.point, this.origin);
     if (normalized.x === 0 && normalized.y == 0)
       return 'ORIGIN';
     else if (normalized.x === 0 || normalized.y == 0)
@@ -88,8 +86,7 @@ class PositionalNode {
 
   translate(vector: Point, origin: Point) {
     this.origin = origin;
-    this.relativeLocation = shiftPoint(this.point, vector);
-    this.point = this.relativeLocation; //fine because this is the new point
+    this.point = shiftPoint(this.point, vector);
   }
 
   flip(direction: Direction): Point {
@@ -97,28 +94,28 @@ class PositionalNode {
 
     switch (direction) {
       case 'VERTICAL':
-        this.relativeLocation = { x: this.relativeLocation.x, y: delta(this.relativeLocation.y, this.origin.y) };
+        this.point = { x: this.point.x, y: delta(this.point.y, this.origin.y) };
       case 'HORIZONTAL':
-        this.relativeLocation = { x: delta(this.relativeLocation.x, this.origin.x), y: this.relativeLocation.y };
+        this.point = { x: delta(this.point.x, this.origin.x), y: this.point.y };
     }
-    return this.relativeLocation;
+    return this.point;
   }
 
   rotate(rotations: number): Point {
     const delta: Point = {
-      x: this.relativeLocation.x - this.origin.x,
-      y: this.relativeLocation.y - this.origin.y
+      x: this.point.x - this.origin.x,
+      y: this.point.y - this.origin.y
     };
 
     switch (rotations) {
       case 1:
-        this.relativeLocation = { x: this.origin.x + delta.y, y: this.origin.y - delta.x };
+        this.point = { x: this.origin.x + delta.y, y: this.origin.y - delta.x };
       case 2:
-        this.relativeLocation = { x: this.origin.x - delta.x, y: this.origin.y - delta.y };
+        this.point = { x: this.origin.x - delta.x, y: this.origin.y - delta.y };
       case 3:
-        this.relativeLocation = { x: this.origin.x - delta.y, y: this.origin.y + delta.x };
+        this.point = { x: this.origin.x - delta.y, y: this.origin.y + delta.x };
     }
-    return this.relativeLocation;
+    return this.point;
   }
 
   setTarget(point: Point) {
@@ -129,10 +126,9 @@ class PositionalNode {
     if (!this.target)
       return undefined;
 
-    log.warn(`${this.id} Alignment:, quadrant: ${this.quadrant}, location: ${this.relativeLocation.x},${this.relativeLocation.y}`)
-    log.warn(`\t${this.id} Target quadrant: ${this.targetQuadrant}, location: ${this.target?.x},${this.target?.y}`)
+    log.warn(`${this.id} Alignment:, quadrant: ${this.quadrant}, location: ${this.point.x},${this.point.y}`)
 
-    return this.target.x === this.relativeLocation.x && this.target.y === this.relativeLocation.y;
+    return this.target.x === this.point.x && this.target.y === this.point.y;
   }
 }
 
@@ -324,12 +320,16 @@ export class DaySix extends AbstractDay {
       subset[id].flip('VERTICAL')
       console.info(`${id}, quadrant: ${subset[id].quadrant}, location: ${subset[id].point.x},${subset[id].point.y}`)
       console.info(`\t${id} Target quadrant: ${subset[id].targetQuadrant}, location: ${subset[id].target?.x},${subset[id].target?.y}`)
+
+      subset[id].flip('HORIZONTAL')
+      console.info(`${id}, quadrant: ${subset[id].quadrant}, location: ${subset[id].point.x},${subset[id].point.y}`)
+      console.info(`\t${id} Target quadrant: ${subset[id].targetQuadrant}, location: ${subset[id].target?.x},${subset[id].target?.y}`)
     }
 
     if (subset[2].isAligned() && subset[3].isAligned())
-      return subset[nodeToFind].relativeLocation;
+      return subset[nodeToFind].point;
 
     log.warn("Not reorientation worked");
-    return subset[nodeToFind].relativeLocation;
+    return subset[nodeToFind].point;
   }
 }
