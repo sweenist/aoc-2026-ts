@@ -35,6 +35,7 @@ class PositionalNode {
   relativeLocation: Point;
   origin: Point = { x: 0, y: 0 }
   rotations: number = 0;
+  target?: Point
 
   get edges(): Edge<number>[] {
     return Array.from(this.node.edges);
@@ -46,17 +47,41 @@ class PositionalNode {
   }
 
   get quadrant(): Quadrant {
-    if (this.relativeLocation.x === 0 && this.relativeLocation.y)
+    const normlized = pointDelta(this.relativeLocation, this.origin);
+    console.info(`Normalized origin: ${normlized.x}, ${normlized.y}`)
+    if (normlized.x === 0 && normlized.y == 0)
       return 'ORIGIN';
-    else if (this.relativeLocation.x === 0 || this.relativeLocation.y)
+    else if (normlized.x === 0 || normlized.y == 0)
       return 'AXIS';
-    else if (this.relativeLocation.x > 0)
-      if (this.relativeLocation.y > 0)
+    else if (normlized.x > 0)
+      if (normlized.y > 0)
         return 'I';
       else
         return 'II';
     else
-      if (this.relativeLocation.y > 0)
+      if (normlized.y > 0)
+        return 'IV';
+      else
+        return 'III';
+  }
+
+  get targetQuadrant(): Quadrant | undefined {
+    if (!this.target) return undefined;
+
+    const normlized = pointDelta(this.target, this.origin);
+    console.info(`Normalized target origin: ${normlized.x}, ${normlized.y}`)
+
+    if (normlized.x === 0 && normlized.y == 0)
+      return 'ORIGIN';
+    else if (normlized.x === 0 || normlized.y == 0)
+      return 'AXIS';
+    else if (normlized.x > 0)
+      if (normlized.y > 0)
+        return 'I';
+      else
+        return 'II';
+    else
+      if (normlized.y > 0)
         return 'IV';
       else
         return 'III';
@@ -82,6 +107,7 @@ class PositionalNode {
   }
 
   rotate(): Point {
+    this.rotations++;
     const delta: Point = {
       x: this.relativeLocation.x - this.origin.x,
       y: this.relativeLocation.y - this.origin.y
@@ -98,6 +124,10 @@ class PositionalNode {
         this.rotations = 0;
     }
     return this.relativeLocation;
+  }
+
+  setTarget(point: Point) {
+    this.target = point;
   }
 }
 
@@ -271,7 +301,10 @@ export class DaySix extends AbstractDay {
 
     for (const id of nodeIds) {
       subset[id].translate(translationVector, expected[1]);
-      console.info(`${id}, quadrant: ${subset[id].quadrant}, location: ${subset[id].point}`)
+      if (id !== nodeToFind)
+        subset[id].setTarget(expected[id]);
+      console.info(`${id}, quadrant: ${subset[id].quadrant}, location: ${subset[id].point.x},${subset[id].point.y}`)
+      log.warn(`\tTarget quadrant: ${subset[id].targetQuadrant}, location: ${subset[id].target?.x},${subset[id].target?.y}`)
     }
 
     for (let _i = 0; _i < 4; _i++) {
