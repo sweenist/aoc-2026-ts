@@ -8,7 +8,6 @@ type nodeLocation = 'isEdge' | 'isCorner' | 'isQuad' | 'isOther';
 const edgeLocations = ['bottom', 'left', 'top', 'right'] as const;
 type edgeLocation = typeof edgeLocations[number];
 type Direction = 'VERTICAL' | 'HORIZONTAL';
-type Rotation = 90 | -90 | 180;
 
 const exampleOrientation: Record<number, Point> = {
   1: { x: 0, y: 1 },
@@ -45,32 +44,29 @@ class PositionalNode {
 
   translate(vector: Point) {
     this.modifiedPoint = shiftPoint(this.point, vector);
+    this.point = this.modifiedPoint; //fine because this is the new point
   }
 
-  flip(direction: Direction, maxima: number): Point {
+  flip(direction: Direction, axisValue: number): Point {
+    const delta = (value: number) => 2 * axisValue - value;
+
     switch (direction) {
       case 'VERTICAL':
-        this.modifiedPoint = { x: this.modifiedPoint.x, y: maxima - this.modifiedPoint.y };
+        this.modifiedPoint = { x: this.modifiedPoint.x, y: delta(this.modifiedPoint.y) };
       case 'HORIZONTAL':
-        this.modifiedPoint = { x: maxima - this.modifiedPoint.x, y: this.modifiedPoint.y };
+        this.modifiedPoint = { x: delta(this.modifiedPoint.x), y: this.modifiedPoint.y };
     }
     return this.modifiedPoint;
   }
 
-  rotate(rotation: Rotation, centerPoint: Point): Point {
+  rotate(centerPoint: Point): Point {
     const delta: Point = {
       x: this.modifiedPoint.x - centerPoint.x,
       y: this.modifiedPoint.y - centerPoint.y
     };
 
-    switch (rotation) {
-      case 90:
-        this.modifiedPoint = { x: centerPoint.x + delta.y, y: centerPoint.y - delta.x };
-      case -90:
-        this.modifiedPoint = { x: centerPoint.x - delta.y, y: centerPoint.y + delta.x };
-      case 180:
-        this.modifiedPoint = { x: centerPoint.x - delta.x, y: centerPoint.y - delta.y };
-    }
+    //90 degree rotation
+    this.modifiedPoint = { x: centerPoint.x + delta.y, y: centerPoint.y - delta.x };
     return this.modifiedPoint;
   }
 }
@@ -233,20 +229,29 @@ export class DaySix extends AbstractDay {
 
   quantize(nodes: PositionalNode[], expected: Record<number, Point>, nodeToFind: number): Point {
     const nodeIds = [1, 2, 3, nodeToFind];
-    const subset = nodes.filter((node) => nodeIds.some((d) => d === node.id));
+    const subset: Record<number, PositionalNode> = Object.fromEntries(
+      nodes
+        .filter((node) => nodeIds.includes(node.id))
+        .map((node) => [node.id, node] as const)
+    );
 
-    const translationVector = pointDelta(expected[1], subset.find((node) => node.id === 1)!.point);
-    const answerNode = subset.find((node) => node.id === nodeToFind)!;
+    const translationVector = pointDelta(expected[1], subset[1].point);
 
-    for (const posNode of subset) {
-      posNode.translate(translationVector);
-      console.info(posNode.id);
-      console.info(`\t${posNode.modifiedPoint.x}, ${posNode.modifiedPoint.y} expecting ${expected[posNode.id].x},${expected[posNode.id].y}`)
+    let instructions: string = '';
+
+    for (const id of nodeIds) {
+      subset[id].translate(translationVector);
+      console.info(id, subset[id].modifiedPoint.x, subset[id].modifiedPoint.y);
     }
 
+    for (let _i = 0; _i < 4; _i++) {
+      //rotate, track instruction
+      //check, track instruction
+      //flip, flip flip
+    }
 
-
-    return answerNode.modifiedPoint;
+    log.warn("Not reorientation worked");
+    return subset[nodeToFind].modifiedPoint;
   }
 
   aligned(nodes: PositionalNode[], expected: Record<number, Point>): boolean {
