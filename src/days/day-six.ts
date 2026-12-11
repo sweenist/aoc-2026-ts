@@ -240,7 +240,8 @@ export class DaySix extends AbstractDay {
 
     for (const posNode of subset) {
       posNode.translate(translationVector);
-      // console.info(`${posNode.id}: ${posNode.modifiedPoint.x}, ${posNode.modifiedPoint.y} expecting ${expected[posNode.id].x},${expected[posNode.id].y}`)
+      console.info(posNode.id);
+      console.info(`\t${posNode.modifiedPoint.x}, ${posNode.modifiedPoint.y} expecting ${expected[posNode.id].x},${expected[posNode.id].y}`)
     }
 
 
