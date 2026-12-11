@@ -26,13 +26,14 @@ class PositionalNode {
     this.id = node.data;
     this.node = node;
     this.point = point;
-    this.modifiedPoint = point;
+    this.relativeLocation = point;
   }
 
   id: number;
   node: Node<number>;
   point: Point;
-  modifiedPoint: Point;
+  relativeLocation: Point;
+  origin: Point = { x: 0, y: 0 }
 
   get edges(): Edge<number>[] {
     return Array.from(this.node.edges);
@@ -44,49 +45,50 @@ class PositionalNode {
   }
 
   get quadrant(): Quadrant {
-    if (this.modifiedPoint.x === 0 && this.modifiedPoint.y)
+    if (this.relativeLocation.x === 0 && this.relativeLocation.y)
       return 'ORIGIN';
-    else if (this.modifiedPoint.x === 0 || this.modifiedPoint.y)
+    else if (this.relativeLocation.x === 0 || this.relativeLocation.y)
       return 'AXIS';
-    else if (this.modifiedPoint.x > 0)
-      if (this.modifiedPoint.y > 0)
+    else if (this.relativeLocation.x > 0)
+      if (this.relativeLocation.y > 0)
         return 'I';
       else
         return 'II';
     else
-      if (this.modifiedPoint.y > 0)
+      if (this.relativeLocation.y > 0)
         return 'IV';
       else
         return 'III';
   }
 
 
-  translate(vector: Point) {
-    this.modifiedPoint = shiftPoint(this.point, vector);
-    this.point = this.modifiedPoint; //fine because this is the new point
+  translate(vector: Point, origin: Point) {
+    this.origin = origin;
+    this.relativeLocation = shiftPoint(this.point, vector);
+    this.point = this.relativeLocation; //fine because this is the new point
   }
 
-  flip(direction: Direction, axisValue: number): Point {
-    const delta = (value: number) => 2 * axisValue - value;
+  flip(direction: Direction): Point {
+    const delta = (value: number, axisValue: number) => 2 * axisValue - value;
 
     switch (direction) {
       case 'VERTICAL':
-        this.modifiedPoint = { x: this.modifiedPoint.x, y: delta(this.modifiedPoint.y) };
+        this.relativeLocation = { x: this.relativeLocation.x, y: delta(this.relativeLocation.y, this.origin.y) };
       case 'HORIZONTAL':
-        this.modifiedPoint = { x: delta(this.modifiedPoint.x), y: this.modifiedPoint.y };
+        this.relativeLocation = { x: delta(this.relativeLocation.x, this.origin.x), y: this.relativeLocation.y };
     }
-    return this.modifiedPoint;
+    return this.relativeLocation;
   }
 
-  rotate(centerPoint: Point): Point {
+  rotate(): Point {
     const delta: Point = {
-      x: this.modifiedPoint.x - centerPoint.x,
-      y: this.modifiedPoint.y - centerPoint.y
+      x: this.relativeLocation.x - this.origin.x,
+      y: this.relativeLocation.y - this.origin.y
     };
 
     //90 degree rotation
-    this.modifiedPoint = { x: centerPoint.x + delta.y, y: centerPoint.y - delta.x };
-    return this.modifiedPoint;
+    this.relativeLocation = { x: this.origin.x + delta.y, y: this.origin.y - delta.x };
+    return this.relativeLocation;
   }
 }
 
@@ -260,8 +262,8 @@ export class DaySix extends AbstractDay {
 
     for (const id of nodeIds) {
       //also identify quadrants
-      subset[id].translate(translationVector);
-      console.info(id, subset[id].modifiedPoint.x, subset[id].modifiedPoint.y);
+      subset[id].translate(translationVector, expected[1]);
+      console.info(id, subset[id].relativeLocation.x, subset[id].relativeLocation.y);
     }
 
     for (let _i = 0; _i < 4; _i++) {
@@ -271,13 +273,13 @@ export class DaySix extends AbstractDay {
     }
 
     log.warn("Not reorientation worked");
-    return subset[nodeToFind].modifiedPoint;
+    return subset[nodeToFind].relativeLocation;
   }
 
   aligned(nodes: PositionalNode[], expected: Record<number, Point>): boolean {
     return nodes.every((node) => {
       const target = expected[node.id];
-      return node.modifiedPoint.x === target.x && node.modifiedPoint.y === target.y;
+      return node.relativeLocation.x === target.x && node.relativeLocation.y === target.y;
     });
   }
 }
