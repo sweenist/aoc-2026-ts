@@ -34,6 +34,7 @@ class PositionalNode {
   point: Point;
   relativeLocation: Point;
   origin: Point = { x: 0, y: 0 }
+  rotations: number = 0;
 
   get edges(): Edge<number>[] {
     return Array.from(this.node.edges);
@@ -86,8 +87,16 @@ class PositionalNode {
       y: this.relativeLocation.y - this.origin.y
     };
 
-    //90 degree rotation
-    this.relativeLocation = { x: this.origin.x + delta.y, y: this.origin.y - delta.x };
+    switch (this.rotations) {
+      case 1:
+        this.relativeLocation = { x: this.origin.x + delta.y, y: this.origin.y - delta.x };
+      case 2:
+        this.relativeLocation = { x: this.origin.x - delta.x, y: this.origin.y - delta.y };
+      case 3:
+        this.relativeLocation = { x: this.origin.x - delta.y, y: this.origin.y + delta.x };
+      case 4:
+        this.rotations = 0;
+    }
     return this.relativeLocation;
   }
 }
@@ -261,9 +270,8 @@ export class DaySix extends AbstractDay {
     let instructions: string = '';
 
     for (const id of nodeIds) {
-      //also identify quadrants
       subset[id].translate(translationVector, expected[1]);
-      console.info(id, subset[id].relativeLocation.x, subset[id].relativeLocation.y);
+      console.info(`${id}, quadrant: ${subset[id].quadrant}, location: ${subset[id].point}`)
     }
 
     for (let _i = 0; _i < 4; _i++) {
