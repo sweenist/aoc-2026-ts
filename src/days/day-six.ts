@@ -8,6 +8,7 @@ type nodeLocation = 'isEdge' | 'isCorner' | 'isQuad' | 'isOther';
 const edgeLocations = ['bottom', 'left', 'top', 'right'] as const;
 type edgeLocation = typeof edgeLocations[number];
 type Direction = 'VERTICAL' | 'HORIZONTAL';
+type Quadrant = 'I' | 'II' | 'III' | 'IV' | 'ORIGIN' | 'AXIS';
 
 const exampleOrientation: Record<number, Point> = {
   1: { x: 0, y: 1 },
@@ -41,6 +42,24 @@ class PositionalNode {
     return this.edges.filter((edge) => edge.source === this.node)
       .map((edge) => edge.target);
   }
+
+  get quadrant(): Quadrant {
+    if (this.modifiedPoint.x === 0 && this.modifiedPoint.y)
+      return 'ORIGIN';
+    else if (this.modifiedPoint.x === 0 || this.modifiedPoint.y)
+      return 'AXIS';
+    else if (this.modifiedPoint.x > 0)
+      if (this.modifiedPoint.y > 0)
+        return 'I';
+      else
+        return 'II';
+    else
+      if (this.modifiedPoint.y > 0)
+        return 'IV';
+      else
+        return 'III';
+  }
+
 
   translate(vector: Point) {
     this.modifiedPoint = shiftPoint(this.point, vector);
@@ -240,6 +259,7 @@ export class DaySix extends AbstractDay {
     let instructions: string = '';
 
     for (const id of nodeIds) {
+      //also identify quadrants
       subset[id].translate(translationVector);
       console.info(id, subset[id].modifiedPoint.x, subset[id].modifiedPoint.y);
     }
