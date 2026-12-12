@@ -24,3 +24,9 @@ export const pointDelta = (og: Point, prime: Point): Point => {
 export const shiftPoint = (point: Point, vector: Point): Point => {
   return { x: point.x + vector.x, y: point.y + vector.y };
 }
+
+export const halfDistance = (pointA: Point, pointB: Point): Point => {
+  const x = pointB.x + (pointA.x - pointB.x) / 2;
+  const y = pointB.y + (pointA.y - pointB.y) / 2;
+  return { x, y };
+}
