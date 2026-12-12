@@ -23,7 +23,7 @@ export abstract class AbstractDay {
     if (typeof answer === "number")
       log.warn(`The answer to Day ${day} Part ${part} ${example ? '(example) ' : ''}is ${answer}`);
     else
-      log.warn(`The answer to Day ${day} Part ${part} ${example ? '(example) ' : ''}is ${answer.x}${answer.y}`);
+      log.warn(`The answer to Day ${day} Part ${part} ${example ? '(example) ' : ''}is ${answer.x},${answer.y}`);
   }
 
   readFile<T>(day: number, example: Example): T {
