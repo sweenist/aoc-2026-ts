@@ -155,7 +155,7 @@ export class DaySix extends AbstractDay {
     return this.findCenter(graph, edgeCollections)
   }
 
-  override partTwo(example: Example): number {
+  override partTwo(example: Example): Point {
     const lines = this.readFile<string[]>(6, example);
     const graph = new Graph<number>();
     this.detangle(lines, graph);
@@ -163,8 +163,7 @@ export class DaySix extends AbstractDay {
     const matrix = this.fillGraph(edgeCollections);
     const answer = this.quantize(matrix, example ? exampleOrientation : realOrientation, example ? 7 : 2026);
 
-    log.warn(`The answer to Day 6 Part 2 ${example ? '(example) ' : ''}is ${answer.x},${answer.y}`);
-    return -1;
+    return answer;
   }
 
 

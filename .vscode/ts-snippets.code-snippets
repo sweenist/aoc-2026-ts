@@ -4,15 +4,15 @@
     "prefix": "day",
     "body": [
       "import { AbstractDay } from './abstract-day.ts';",
-      "import type { Example } from '../types.ts';",
+      "import type { Answer, Example } from '../types.ts';",
       "",
       "export class Day$1 extends AbstractDay {",
       "",
-      "  override partOne(example: Example): number {",
+      "  override partOne(example: Example): Answer {",
       "    return 0;",
       "  }",
       "",
-      "  override partTwo(example: Example): number {",
+      "  override partTwo(example: Example): Answer {",
       "    return 0;",
       "  }",
       "}"

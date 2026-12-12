@@ -3,3 +3,5 @@ export type Point = { x: number, y: number };
 export type Example = boolean | number;
 
 export type Colors = 'r' | 'o' | 'y' | 'g' | 'b' | 'v';
+
+export type Answer = number | Point;
