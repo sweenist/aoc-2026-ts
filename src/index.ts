@@ -1,5 +1,13 @@
 import "./extensions/array-extensions.ts";
-import { DayOne, DayTwo, DayThree, DayFour, DayFive, DaySix } from "./days/index.ts";
+import {
+  DayOne,
+  DayTwo,
+  DayThree,
+  DayFour,
+  DayFive,
+  DaySix,
+  DaySeven,
+} from "./days/index.ts";
 import type { Example } from "./types.ts";
 import { log } from "./utils.ts";
 
@@ -10,6 +18,7 @@ const solutions = [
   { day: 4, solver: () => new DayFour() },
   { day: 5, solver: () => new DayFive() },
   { day: 6, solver: () => new DaySix() },
+  { day: 7, solver: () => new DaySeven() },
 ];
 
 function parseArgs(): { day: number, part: 1 | 2, example: Example } {
