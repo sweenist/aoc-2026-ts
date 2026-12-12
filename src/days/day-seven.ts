@@ -11,9 +11,12 @@ interface LocationParams {
   offsetTarget?: string,
 }
 
+type AlgebraPart = 'Offset' | 'A' | 'B' | 'ID';
+
 class LocationInstructions {
-  constructor(params: LocationParams) {
+  constructor(source: string, params: LocationParams) {
     this.id = params.id;
+    this.source = this.source;
     this.location = params.location;
     this.offset = params.offset;
     this.betweenA = params.betweenA;
@@ -27,6 +30,22 @@ class LocationInstructions {
   betweenB?: string;
   location?: Point;
   offsetTarget?: string
+
+  source: string;
+
+  hasComponent(id: string): boolean {
+    return this.offsetTarget === id || this.betweenA === id || this.betweenB === id;
+  }
+
+  getComponent(id: string): AlgebraPart {
+    if (this.offsetTarget === id)
+      return 'Offset';
+    else if (this.betweenA === id)
+      return 'A';
+    else if (this.betweenB === id)
+      return 'B';
+    return 'ID' //should never happen given implementation
+  }
 }
 
 export class DaySeven extends AbstractDay {
@@ -42,7 +61,7 @@ export class DaySeven extends AbstractDay {
     const lines = this.readFile<string[]>(7, example);
     const instructions = this.processLines(lines);
 
-    return this.dig2('X', instructions);
+    return this.algebra('X', instructions, []);
   }
 
   processLines(input: string[]): LocationInstructions[] {
@@ -54,14 +73,14 @@ export class DaySeven extends AbstractDay {
     for (const line of input) {
       const isKnown = line.match(knownPointRegex);
       if (isKnown)
-        instructions.push(new LocationInstructions({
+        instructions.push(new LocationInstructions(line, {
           id: isKnown[1],
           location: { x: Number(isKnown[2]), y: Number(isKnown[3]) }
         }));
 
       const isBetween = line.match(betweenPointRegex);
       if (isBetween)
-        instructions.push(new LocationInstructions({
+        instructions.push(new LocationInstructions(line, {
           id: isBetween[1],
           betweenA: isBetween[2],
           betweenB: isBetween[3],
@@ -69,7 +88,7 @@ export class DaySeven extends AbstractDay {
 
       const isOffset = line.match(offsetPointRegex);
       if (isOffset)
-        instructions.push(new LocationInstructions({
+        instructions.push(new LocationInstructions(line, {
           id: isOffset[1],
           offset: { x: Number(isOffset[2]), y: Number(isOffset[3]) },
           offsetTarget: isOffset[4],
@@ -105,8 +124,14 @@ export class DaySeven extends AbstractDay {
     }
   }
 
-  dig2(id: string, instructions: LocationInstructions[]): Point {
-    const instruction = instructions.find((x) => x.id === id)!;
+  algebra(id: string, instructions: LocationInstructions[], visited: string[]): Point {
+    let instruction = instructions.find((x) => x.id === id);
+    let component: AlgebraPart = 'ID';
+    if (!instruction) {
+      instruction = instructions.find((x) => x.hasComponent(id))!;
+      component = instruction?.getComponent(id);
+    }
+
     if (instruction.location)
       return instruction.location;
     else if (instruction.offset && instruction.offsetTarget) {
