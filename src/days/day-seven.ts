@@ -1,6 +1,6 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Example, Point } from '../types.ts';
-import { halfDistance, shiftPoint } from '../utils.ts';
+import { halfDistance, log, shiftPoint } from '../utils.ts';
 
 interface LocationParams {
   id: string,
@@ -39,7 +39,10 @@ export class DaySeven extends AbstractDay {
   }
 
   override partTwo(example: Example): Point {
-    return { x: 0, y: 0 };
+    const lines = this.readFile<string[]>(7, example);
+    const instructions = this.processLines(lines);
+
+    return this.dig2('X', instructions);
   }
 
   processLines(input: string[]): LocationInstructions[] {
@@ -77,10 +80,37 @@ export class DaySeven extends AbstractDay {
 
   dig(id: string, instructions: LocationInstructions[]): Point {
     const instruction = instructions.find((x) => x.id === id)!;
+    try {
+      if (instruction.location)
+        return instruction.location;
+      else if (instruction.offset && instruction.offsetTarget) {
+        const targetValue = this.dig(instruction.offsetTarget, instructions);
+        instruction.location = shiftPoint(targetValue, instruction.offset);
+        return instruction.location;
+      }
+      else if (instruction.betweenA && instruction.betweenB) {
+        const aValue = this.dig(instruction.betweenA, instructions);
+        const bValue = this.dig(instruction.betweenB, instructions);
+        instruction.location = halfDistance(aValue, bValue);
+        return instruction.location;
+      }
+      else {
+        throw new Error(`Instruction ${instruction.id} was jank`);
+      }
+    }
+    catch (err) {
+      log.error(`Problem with instruction at id: ${instruction.id}`);
+      console.error(instruction.offset, instruction.offsetTarget);
+      throw err;
+    }
+  }
+
+  dig2(id: string, instructions: LocationInstructions[]): Point {
+    const instruction = instructions.find((x) => x.id === id)!;
     if (instruction.location)
       return instruction.location;
     else if (instruction.offset && instruction.offsetTarget) {
-      const targetValue = this.dig(instruction.offsetTarget, instructions);
+      const targetValue = this.dig(instruction.id, instructions);
       instruction.location = shiftPoint(targetValue, instruction.offset);
       return instruction.location;
     }
