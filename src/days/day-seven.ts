@@ -1,6 +1,6 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Example, Point } from '../types.ts';
-import { halfDistance, log, shiftPoint } from '../utils.ts';
+import { halfDistance, log, pointDelta, shiftPoint } from '../utils.ts';
 
 interface LocationParams {
   id: string,
@@ -16,7 +16,7 @@ type AlgebraPart = 'Offset' | 'A' | 'B' | 'ID';
 class LocationInstructions {
   constructor(source: string, params: LocationParams) {
     this.id = params.id;
-    this.source = this.source;
+    this.source = source;
     this.location = params.location;
     this.offset = params.offset;
     this.betweenA = params.betweenA;
@@ -127,26 +127,70 @@ export class DaySeven extends AbstractDay {
   algebra(id: string, instructions: LocationInstructions[], visited: string[]): Point {
     let instruction = instructions.find((x) => x.id === id);
     let component: AlgebraPart = 'ID';
+
+    if (instruction && visited.some((v) => v === instruction?.source)) {
+      instruction = instructions.find((x) => x.hasComponent(id))!;
+      component = instruction?.getComponent(id);
+    }
+
     if (!instruction) {
       instruction = instructions.find((x) => x.hasComponent(id))!;
       component = instruction?.getComponent(id);
     }
 
-    if (instruction.location)
-      return instruction.location;
-    else if (instruction.offset && instruction.offsetTarget) {
-      const targetValue = this.dig(instruction.id, instructions);
-      instruction.location = shiftPoint(targetValue, instruction.offset);
-      return instruction.location;
-    }
-    else if (instruction.betweenA && instruction.betweenB) {
-      const aValue = this.dig(instruction.betweenA, instructions);
-      const bValue = this.dig(instruction.betweenB, instructions);
-      instruction.location = halfDistance(aValue, bValue);
-      return instruction.location;
-    }
-    else {
-      throw new Error(`Instruction ${instruction.id} was jank`);
+    if (visited.some((v) => v === instruction.source))
+      if (instruction.location)
+        return instruction.location;
+      else {
+        visited.forEach((a) => console.info(`visited ${a}`));
+        throw new Error(`Instruction ${id} in ${instruction.source} is not valid for ${component}?`);
+      }
+
+    visited.push(instruction.source);
+
+    switch (component) {
+      case 'ID':
+        if (instruction.location)
+          return instruction.location;
+        else if (instruction.offset && instruction.offsetTarget) {
+          const targetValue = this.algebra(instruction.id, instructions, visited);
+          instruction.location = shiftPoint(targetValue, instruction.offset);
+          return instruction.location;
+        }
+        else if (instruction.betweenA && instruction.betweenB) {
+          const aValue = this.algebra(instruction.betweenA, instructions, visited);
+          const bValue = this.algebra(instruction.betweenB, instructions, visited);
+          instruction.location = halfDistance(aValue, bValue);
+          return instruction.location;
+        }
+        else {
+          throw new Error(`Instruction ${instruction.id} was jank`);
+        }
+      case 'Offset':
+        if (instruction.location)
+          return instruction.location;
+        else if (instruction.offset) {
+          const targetValue = this.algebra(instruction.id, instructions, visited);
+          instruction.location = pointDelta(targetValue, instruction.offset!);
+          return instruction.location;
+        }
+        else {
+          throw new Error(`${id} in Offset but had ${instruction.betweenA} and ${instruction.betweenA}`)
+        }
+      case 'A':
+      case 'B':
+        if (instruction.location)
+          return instruction.location;
+        else if (instruction.betweenA && instruction.betweenB) {
+          const betweenValue = this.algebra(instruction.id, instructions, visited);
+          const outerValue = this.algebra(component === 'A' ? instruction.betweenB : instruction.betweenA, instructions, visited);
+          const halfDistance = pointDelta(outerValue, betweenValue);
+          instruction.location = pointDelta(betweenValue, halfDistance);
+          return instruction.location;
+        }
+        else {
+          throw new Error(`${id} in Between mode but had ${instruction.offset} and ${instruction.offsetTarget}`)
+        }
     }
   }
 }
