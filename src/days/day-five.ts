@@ -1,6 +1,5 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Example } from '../types.ts';
-import { log } from '../utils.ts';
 import { sum, uniq } from 'es-toolkit';
 
 export class DayFive extends AbstractDay {
@@ -92,7 +91,9 @@ export class DayFive extends AbstractDay {
     const buttons = Array.from(actions.keys());
 
     combinations.set(0, '');
+    const refill = this.currentValue;
     for (let first of this.firstNodes) {
+      this.currentValue = refill;
       const a = actions.get(first)!;
       a.call(this);
       combinations.set(this.currentValue, first);
