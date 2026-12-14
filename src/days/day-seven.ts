@@ -61,7 +61,7 @@ export class DaySeven extends AbstractDay {
     const lines = this.readFile<string[]>(7, example);
     const instructions = this.processLines(lines);
 
-    return this.algebra('X', instructions, []);
+    return this.algebra('X', instructions);
   }
 
   processLines(input: string[]): LocationInstructions[] {
@@ -124,42 +124,27 @@ export class DaySeven extends AbstractDay {
     }
   }
 
-  algebra(id: string, instructions: LocationInstructions[], visited: string[]): Point {
-    let instruction = instructions.find((x) => x.id === id);
-    let component: AlgebraPart = 'ID';
+  algebra(unknown: string, instructions: LocationInstructions[], prevSource?: string): Point {
+    const candidates = instructions.filter((x) => x.id === unknown || x.hasComponent(unknown));
+    const instruction = candidates.find((x) => x.source != prevSource)!;
 
-    if (instruction && visited.some((v) => v === instruction?.source)) {
-      instruction = instructions.find((x) => x.hasComponent(id))!;
-      component = instruction?.getComponent(id);
-    }
+    let component: AlgebraPart = instruction.getComponent(unknown);
 
-    if (!instruction) {
-      instruction = instructions.find((x) => x.hasComponent(id))!;
-      component = instruction?.getComponent(id);
-    }
-
-    if (visited.some((v) => v === instruction.source))
-      if (instruction.location)
-        return instruction.location;
-      else {
-        visited.forEach((a) => console.info(`visited ${a}`));
-        throw new Error(`Instruction ${id} in ${instruction.source} is not valid for ${component}?`);
-      }
-
-    visited.push(instruction.source);
+    if (!instruction) throw new Error(`Instruction not valued ${unknown}`);
+    console.info(`Processing ${unknown} from ${instruction.source} of ${component}`);
 
     switch (component) {
       case 'ID':
         if (instruction.location)
           return instruction.location;
         else if (instruction.offset && instruction.offsetTarget) {
-          const targetValue = this.algebra(instruction.id, instructions, visited);
+          const targetValue = this.algebra(instruction.offsetTarget, instructions, instruction.source);
           instruction.location = shiftPoint(targetValue, instruction.offset);
           return instruction.location;
         }
         else if (instruction.betweenA && instruction.betweenB) {
-          const aValue = this.algebra(instruction.betweenA, instructions, visited);
-          const bValue = this.algebra(instruction.betweenB, instructions, visited);
+          const aValue = this.algebra(instruction.betweenA, instructions, instruction.source);
+          const bValue = this.algebra(instruction.betweenB, instructions, instruction.source);
           instruction.location = halfDistance(aValue, bValue);
           return instruction.location;
         }
@@ -170,26 +155,26 @@ export class DaySeven extends AbstractDay {
         if (instruction.location)
           return instruction.location;
         else if (instruction.offset) {
-          const targetValue = this.algebra(instruction.id, instructions, visited);
+          const targetValue = this.algebra(instruction.id, instructions, instruction.source);
           instruction.location = pointDelta(targetValue, instruction.offset!);
           return instruction.location;
         }
         else {
-          throw new Error(`${id} in Offset but had ${instruction.betweenA} and ${instruction.betweenA}`)
+          throw new Error(`${unknown} in Offset but had ${instruction.betweenA} and ${instruction.betweenA}`)
         }
       case 'A':
       case 'B':
         if (instruction.location)
           return instruction.location;
         else if (instruction.betweenA && instruction.betweenB) {
-          const betweenValue = this.algebra(instruction.id, instructions, visited);
-          const outerValue = this.algebra(component === 'A' ? instruction.betweenB : instruction.betweenA, instructions, visited);
+          const outerValue = this.algebra(component === 'A' ? instruction.betweenB : instruction.betweenA, instructions, instruction.source);
+          const betweenValue = this.algebra(instruction.id, instructions, instruction.source);
           const halfDistance = pointDelta(outerValue, betweenValue);
           instruction.location = pointDelta(betweenValue, halfDistance);
           return instruction.location;
         }
         else {
-          throw new Error(`${id} in Between mode but had ${instruction.offset} and ${instruction.offsetTarget}`)
+          throw new Error(`${unknown} in Between mode but had ${instruction.offset} and ${instruction.offsetTarget}`)
         }
     }
   }
