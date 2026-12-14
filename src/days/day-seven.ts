@@ -61,7 +61,10 @@ export class DaySeven extends AbstractDay {
     const lines = this.readFile<string[]>(7, example);
     const instructions = this.processLines(lines);
 
-    return this.algebra('X', instructions);
+    const result = this.algebra('X', instructions, new Set<string>());
+    if (typeof result === 'boolean')
+      throw new Error('Trouble finding X');
+    return result;
   }
 
   processLines(input: string[]): LocationInstructions[] {
@@ -124,27 +127,33 @@ export class DaySeven extends AbstractDay {
     }
   }
 
-  algebra(unknown: string, instructions: LocationInstructions[], prevSource?: string): Point {
+  algebra(unknown: string, instructions: LocationInstructions[], prevSource: Set<string>): Point | boolean {
     const candidates = instructions.filter((x) => x.id === unknown || x.hasComponent(unknown));
-    const instruction = candidates.find((x) => x.source != prevSource)!;
+    const instruction = candidates.find((x) => !prevSource.has(x.source))!;
 
     let component: AlgebraPart = instruction.getComponent(unknown);
 
     if (!instruction) throw new Error(`Instruction not valued ${unknown}`);
     console.info(`Processing ${unknown} from ${instruction.source} of ${component}`);
+    if (!prevSource.add(instruction.source))
+      return true
 
     switch (component) {
       case 'ID':
         if (instruction.location)
           return instruction.location;
         else if (instruction.offset && instruction.offsetTarget) {
-          const targetValue = this.algebra(instruction.offsetTarget, instructions, instruction.source);
+          const targetValue = this.algebra(instruction.offsetTarget, instructions, prevSource);
+          if (typeof targetValue === 'boolean')
+            return targetValue;
           instruction.location = shiftPoint(targetValue, instruction.offset);
           return instruction.location;
         }
         else if (instruction.betweenA && instruction.betweenB) {
-          const aValue = this.algebra(instruction.betweenA, instructions, instruction.source);
-          const bValue = this.algebra(instruction.betweenB, instructions, instruction.source);
+          const aValue = this.algebra(instruction.betweenA, instructions, prevSource);
+          const bValue = this.algebra(instruction.betweenB, instructions, prevSource);
+          if (typeof aValue === 'boolean' || typeof bValue === 'boolean')
+            return bValue;
           instruction.location = halfDistance(aValue, bValue);
           return instruction.location;
         }
@@ -155,7 +164,9 @@ export class DaySeven extends AbstractDay {
         if (instruction.location)
           return instruction.location;
         else if (instruction.offset) {
-          const targetValue = this.algebra(instruction.id, instructions, instruction.source);
+          const targetValue = this.algebra(instruction.id, instructions, prevSource);
+          if (typeof targetValue === 'boolean')
+            return targetValue;
           instruction.location = pointDelta(targetValue, instruction.offset!);
           return instruction.location;
         }
@@ -167,8 +178,10 @@ export class DaySeven extends AbstractDay {
         if (instruction.location)
           return instruction.location;
         else if (instruction.betweenA && instruction.betweenB) {
-          const outerValue = this.algebra(component === 'A' ? instruction.betweenB : instruction.betweenA, instructions, instruction.source);
-          const betweenValue = this.algebra(instruction.id, instructions, instruction.source);
+          const outerValue = this.algebra(component === 'A' ? instruction.betweenB : instruction.betweenA, instructions, prevSource);
+          const betweenValue = this.algebra(instruction.id, instructions, prevSource);
+          if (typeof outerValue === 'boolean' || typeof betweenValue === 'boolean')
+            return true;
           const halfDistance = pointDelta(outerValue, betweenValue);
           instruction.location = pointDelta(betweenValue, halfDistance);
           return instruction.location;
