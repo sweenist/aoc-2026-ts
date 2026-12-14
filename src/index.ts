@@ -8,6 +8,7 @@ import {
   DaySix,
   DaySeven,
   DayEight,
+  DayNine,
 } from "./days/index.ts";
 import type { Example } from "./types.ts";
 import { log } from "./utils.ts";
@@ -21,6 +22,7 @@ const solutions = [
   { day: 6, solver: () => new DaySix() },
   { day: 7, solver: () => new DaySeven() },
   { day: 8, solver: () => new DayEight() },
+  { day: 8, solver: () => new DayNine() },
 ];
 
 function parseArgs(): { day: number, part: 1 | 2, example: Example } {
