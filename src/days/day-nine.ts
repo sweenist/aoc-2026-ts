@@ -40,9 +40,9 @@ export class DayNine extends AbstractDay {
     const nodes: Node<BoardNodule>[] = [];
 
     // oxlint-disable-next-line for-direction
-    for (let y = this.boardHeight; y < 0; --y)
+    for (let y = this.boardHeight - 1; y >= 0; --y)
       // oxlint-disable-next-line for-direction
-      for (let x = this.boardWidth; x < 0; --x) {
+      for (let x = this.boardWidth - 1; x >= 0; --x) {
         const nodule = new BoardNodule(input[y][x], x, y);
         nodes.push(new Node(nodule));
       }
