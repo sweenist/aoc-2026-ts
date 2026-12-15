@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import path from "node:path"
 import { log } from "../utils.ts";
-import type { Answer, Example, Point } from "../types.ts";
+import type { Answer, Example } from "../types.ts";
 
 export abstract class AbstractDay {
 

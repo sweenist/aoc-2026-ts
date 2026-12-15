@@ -1,6 +1,5 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example } from '../types.ts';
-import { reverse } from 'es-toolkit/compat';
 
 type Day8Config = {
   seed: string,
@@ -17,7 +16,7 @@ export class DayEight extends AbstractDay {
   }
 
   override partTwo(example: Example): Answer {
-    const augend = 100000000000000;
+    // const augend = 100000000000000;
 
     return 0;
   }

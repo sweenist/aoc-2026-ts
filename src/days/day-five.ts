@@ -1,6 +1,6 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Example } from '../types.ts';
-import { sum, uniq } from 'es-toolkit';
+import { sum } from 'es-toolkit';
 
 export class DayFive extends AbstractDay {
   currentValue = 0;

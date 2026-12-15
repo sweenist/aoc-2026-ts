@@ -70,7 +70,7 @@ export class DayTwo extends AbstractDay {
     let start: Colors = 'r';
     let accumulaion = 0;
     for (let char of pathway) {
-      accumulaion += this.pathMap.find((p) => p.start === start && p.end === char)?.distance!;
+      accumulaion += this.pathMap.find((p) => p.start === start && p.end === char)!.distance;
       start = char as Colors;
     }
     return accumulaion;
