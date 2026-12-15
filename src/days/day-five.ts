@@ -136,18 +136,13 @@ export class DayFive extends AbstractDay {
   }
 
   isNoop(button: string) {
-    return this.willInputOverflow(button)
-      || this.isAlgebraicallyZero(button)
+    return this.isAlgebraicallyZero(button)
       || this.isUselessShift(button);
   }
 
   isAugmentationButton(button: string) {
     const regex = new RegExp(/\[(\*|\d|oct)(\d*)\]/);
     return regex.test(button);
-  }
-
-  willInputOverflow(button: string): boolean {
-    return Math.floor(this.currentValue / 1000) >= 1 && this.isAugmentationButton(button);
   }
 
   isUselessShift(button: string): boolean {
