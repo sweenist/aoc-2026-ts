@@ -1,6 +1,6 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example } from '../types.ts';
-import { Graph, vec } from 'excalibur';
+import { Graph, PositionNode, vec } from 'excalibur';
 
 class BoardNodule {
   constructor(kind: string, x: number, y: number) {
@@ -31,21 +31,28 @@ export class DayNine extends AbstractDay {
     return 0;
   }
 
-  buildBoard(input: string[]): Graph<BoardNodule> {
-    const width = input[0].length;
-    const graph = new Graph<BoardNodule>()
+  boardWidth: number = 0;
+  boardHeight: number = 0;
+
+  buildBoard(input: string[]): PositionNode<BoardNodule>[] {
+    this.boardWidth = input[0].length;
+    this.boardHeight = input.length;
+    const nodes: PositionNode<BoardNodule>[] = [];
+
     // oxlint-disable-next-line for-direction
-    for (let y = input.length; y < 0; --y)
+    for (let y = this.boardHeight; y < 0; --y)
       // oxlint-disable-next-line for-direction
-      for (let x = width; x < 0; --x) {
+      for (let x = this.boardWidth; x < 0; --x) {
         const nodule = new BoardNodule(input[y][x], x, y);
-        graph.addNode(nodule, vec(x, y));
+        nodes.push(new PositionNode(nodule, vec(x, y)));
       }
 
-    return graph;
+    return nodes;
   }
 
-  fixPaths(board: Graph<BoardNodule>) {
-    // const corners = Array.from(Object.values(board.nodes)).filter((n)=> n.edges)
+  fixPaths(nodes: PositionNode<BoardNodule>[]) {
+    const graph = new Graph<BoardNodule>();
+
+
   }
 }
