@@ -118,25 +118,20 @@ export class DayFive extends AbstractDay {
       action?.call(this);
       if (this.currentValue > 10000) {
         this.currentValue = previousValue;
-        continue
+        continue;
       }
+      // console.info(combo, button, previousValue, this.currentValue)
 
       const newCombo = `${combo}${button}`;
       if (!combinations.has(this.currentValue))
         combinations.set(this.currentValue, newCombo);
       else if (combinations.get(this.currentValue) === newCombo)
         continue;
-      else if (this.checkTerminalOperation(combinations.get(this.currentValue)!, button))
-        continue;
       else if (this.isNoop(button, combo))
         continue;
 
       this.combine(newCombo, buttons, actions, combinations, this.currentValue, maxDepth, depth + 1);
     }
-  }
-
-  checkTerminalOperation(prevCombo: string, button: string) {
-    return prevCombo.endsWith(button);
   }
 
   isNoop(button: string, combo: string) {
@@ -153,6 +148,7 @@ export class DayFive extends AbstractDay {
 
   isRedundantBackspace(button: string, combo: string): boolean {
     if (button !== '[bksp]') return false;
+    if (this.currentValue === 0) return true;
     const inputRegex = new RegExp(/\[\d\]/);
     return inputRegex.test(combo.substring(combo.length - 3, combo.length));
   }
@@ -173,8 +169,6 @@ export class DayFive extends AbstractDay {
     if (this.currentValue > 0)
       return false;
 
-    const regex = new RegExp(/\[(\*|\/|oct)(\d*)\]/);
-    if (regex.test(button)) console.info(`${button} would maintain 0 because ${this.currentValue}`)
-    return regex.test(button);
+    return this.isAugmentationButton(button);
   }
 }
