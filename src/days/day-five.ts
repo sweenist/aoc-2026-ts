@@ -115,7 +115,7 @@ export class DayFive extends AbstractDay {
       const action = actions.get(button);
       this.currentValue = previousValue;
       action?.call(this);
-      if (this.currentValue > 10000) {
+      if (this.currentValue >= 10000) {
         continue;
       }
 
