@@ -7,7 +7,9 @@
     "build": "tsc",
     "dev": "tsc --watch",
     "start": "tsc && node src/index.ts",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix"
   },
   "keywords": [],
   "author": "Ryan Sweeney",
@@ -23,6 +25,7 @@
   "type": "module",
   "devDependencies": {
     "@types/node": "26.6.11",
+    "oxlint": "1.97.0",
     "typescript": "7.0.2"
   },
   "dependencies": {
