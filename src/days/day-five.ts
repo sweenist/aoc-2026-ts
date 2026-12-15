@@ -127,36 +127,13 @@ export class DayFive extends AbstractDay {
       else if (combinations.get(this.currentValue) === newCombo) {
         continue;
       }
-      else if (this.isNoop(button)) {
-        continue;
-      }
 
       this.combine(newCombo, buttons, actions, combinations, this.currentValue, maxDepth, depth + 1);
     }
   }
 
-  isNoop(button: string) {
-    return this.isAlgebraicallyZero(button)
-      || this.isUselessShift(button);
-  }
-
   isAugmentationButton(button: string) {
     const regex = new RegExp(/\[(\*|\d|oct)(\d*)\]/);
     return regex.test(button);
-  }
-
-  isUselessShift(button: string): boolean {
-    const regex = new RegExp(/\[(\d)->\d\]/);
-    const matches = button.match(regex);
-    if (!matches) return false;
-    const digit = matches[1];
-    return !(String(this.currentValue).indexOf(digit) > -1);
-  }
-
-  isAlgebraicallyZero(button: string): boolean {
-    if (this.currentValue > 0)
-      return false;
-
-    return this.isAugmentationButton(button);
   }
 }
