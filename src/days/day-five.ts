@@ -117,19 +117,18 @@ export class DayFive extends AbstractDay {
       this.currentValue = previousValue;
       action?.call(this);
       if (this.currentValue > 10000) {
-        this.currentValue = previousValue;
         continue;
       }
-      // console.info(combo, button, previousValue, this.currentValue)
 
       const newCombo = `${combo}${button}`;
       if (!combinations.has(this.currentValue))
         combinations.set(this.currentValue, newCombo);
-      else if (combinations.get(this.currentValue) === newCombo)
+      else if (combinations.get(this.currentValue) === newCombo) {
         continue;
-      else if (this.isNoop(button, combo))
+      }
+      else if (this.isNoop(button, combo)) {
         continue;
-
+      }
       this.combine(newCombo, buttons, actions, combinations, this.currentValue, maxDepth, depth + 1);
     }
   }
