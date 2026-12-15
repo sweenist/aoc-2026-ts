@@ -12,13 +12,17 @@ class BoardNodule {
   x: number;
   y: number;
   kind: string;
+
+  get isObstruction() { return this.kind === '#' }
+
 }
 
 export class DayNine extends AbstractDay {
 
   override partOne(example: Example): Answer {
     const lines = this.readFile<string[]>(9, example);
-    this.buildBoard(lines);
+    const board = this.buildBoard(lines);
+    this.fixPaths(board);
 
     return 0;
   }
@@ -27,7 +31,7 @@ export class DayNine extends AbstractDay {
     return 0;
   }
 
-  buildBoard(input: string[]) {
+  buildBoard(input: string[]): Graph<BoardNodule> {
     const width = input[0].length;
     const graph = new Graph<BoardNodule>()
     // oxlint-disable-next-line for-direction
@@ -37,5 +41,11 @@ export class DayNine extends AbstractDay {
         const nodule = new BoardNodule(input[y][x], x, y);
         graph.addNode(nodule, vec(x, y));
       }
+
+    return graph;
+  }
+
+  fixPaths(board: Graph<BoardNodule>) {
+    // const corners = Array.from(Object.values(board.nodes)).filter((n)=> n.edges)
   }
 }
