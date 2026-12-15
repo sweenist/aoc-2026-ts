@@ -127,7 +127,7 @@ export class DayFive extends AbstractDay {
       else if (combinations.get(this.currentValue) === newCombo) {
         continue;
       }
-      else if (this.isNoop(button, combo)) {
+      else if (this.isNoop(button)) {
         continue;
       }
 
@@ -135,8 +135,8 @@ export class DayFive extends AbstractDay {
     }
   }
 
-  isNoop(button: string, combo: string) {
-    return this.willInputOverflow(button, combo)
+  isNoop(button: string) {
+    return this.willInputOverflow(button)
       || this.isAlgebraicallyZero(button)
       || this.isUselessShift(button);
   }
@@ -146,14 +146,7 @@ export class DayFive extends AbstractDay {
     return regex.test(button);
   }
 
-  isRedundantBackspace(button: string, combo: string): boolean {
-    if (button !== '[bksp]') return false;
-    if (this.currentValue === 0) return true;
-    const inputRegex = new RegExp(/\[\d\]/);
-    return inputRegex.test(combo.substring(combo.length - 3, combo.length));
-  }
-
-  willInputOverflow(button: string, combo: string): boolean {
+  willInputOverflow(button: string): boolean {
     return Math.floor(this.currentValue / 1000) >= 1 && this.isAugmentationButton(button);
   }
 
