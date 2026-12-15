@@ -123,6 +123,8 @@ export class DayFive extends AbstractDay {
       const newCombo = `${combo}${button}`;
       if (!combinations.has(this.currentValue))
         combinations.set(this.currentValue, newCombo);
+      else if (combinations.has(this.currentValue))
+        continue;
       else if (combinations.get(this.currentValue) === newCombo) {
         continue;
       }
