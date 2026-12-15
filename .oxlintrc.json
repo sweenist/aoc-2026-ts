@@ -8,7 +8,9 @@
   "categories": {
     "correctness": "error"
   },
-  "rules": {},
+  "rules": {
+    "typescript/prefer-for-of": "error"
+  },
   "env": {
     "builtin": true
   }
