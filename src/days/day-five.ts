@@ -91,16 +91,15 @@ export class DayFive extends AbstractDay {
     const buttons = Array.from(actions.keys());
 
     combinations.set(0, '');
-    const refill = this.currentValue;
     for (let first of this.firstNodes) {
-      this.currentValue = refill;
+      this.currentValue = 0;
       const a = actions.get(first)!;
       a.call(this);
       combinations.set(this.currentValue, first);
       this.combine(first, buttons, actions, combinations, this.currentValue, maxDepth);
     }
 
-    return sum(uniq(Array.from(combinations.keys())));
+    return sum(Array.from(combinations.keys()));
   }
 
   combine(
@@ -131,13 +130,13 @@ export class DayFive extends AbstractDay {
       else if (this.isNoop(button, combo)) {
         continue;
       }
+
       this.combine(newCombo, buttons, actions, combinations, this.currentValue, maxDepth, depth + 1);
     }
   }
 
   isNoop(button: string, combo: string) {
-    return this.isRedundantBackspace(button, combo)
-      || this.willInputOverflow(button, combo)
+    return this.willInputOverflow(button, combo)
       || this.isAlgebraicallyZero(button)
       || this.isUselessShift(button);
   }
