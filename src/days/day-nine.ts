@@ -16,6 +16,22 @@ class BoardNodule {
 
   get isObstruction() { return this.kind === '#' }
 
+  get isDamaged() { return this.kind === '.' }
+
+  assignCorner() {
+    if (this.isDamaged) {
+      if (this.x === 0)
+        if (this.y === 0)
+          this.kind = 'J';
+        else
+          this.kind = '7';
+      else
+        if (this.y === 0)
+          this.kind = 'L'
+        else
+          this.kind = 'F';
+    }
+  }
 }
 
 export class DayNine extends AbstractDay {
@@ -23,6 +39,7 @@ export class DayNine extends AbstractDay {
   override partOne(example: Example): Answer {
     const lines = reverse(this.readFile<string[]>(9, example).map((line) => reverse(line.split('')).join('')));
     const board = this.buildBoard(lines);
+    this.assignCorners(board);
 
     return 0;
   }
@@ -79,5 +96,15 @@ export class DayNine extends AbstractDay {
 
   id(point: Point) {
     return point.y * this.boardWidth + point.x;
+  }
+
+  assignCorners(graph: Graph<BoardNodule>) {
+    const corners = Array.from(graph.nodes.values()).filter((node) => node.edges.size === 4);
+    console.info('corners', corners.length);
+    for (const corner of corners) {
+      corner.data.assignCorner();
+      console.info(corner.data.kind, corner.data.x, corner.data.y)
+    }
+
   }
 }
