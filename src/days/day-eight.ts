@@ -1,5 +1,6 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example } from '../types.ts';
+import { reverse } from 'es-toolkit/compat';
 
 type Day8Config = {
   seed: string,
@@ -11,13 +12,16 @@ export class DayEight extends AbstractDay {
 
   override partOne(example: Example): Answer {
     const { seed, start, length } = this.parseCriteria(this.readFile(8, example));
+    this.smartify(seed, start, length);
     const saltHashStew = this.seedify(seed, start, length);
     return saltHashStew.substring(start - 1, start - 1 + length);
   }
 
   override partTwo(example: Example): Answer {
-    // const augend = 100000000000000;
-
+    const { seed, start, length } = this.parseCriteria(this.readFile(8, example));
+    const steps = 14142135;
+    const baseStart = 1749820;
+    // this.smartify(seed, augend, length);
     return 0;
   }
 
@@ -29,7 +33,7 @@ export class DayEight extends AbstractDay {
     return { seed, start, length };
   }
 
-  seedify(seed: string, start: number, length: number) {
+  seedify(seed: string, start: number, length: number): string {
     let newSeed = seed;
     const minLength = start + length;
     let i = 0
@@ -40,5 +44,23 @@ export class DayEight extends AbstractDay {
     }
     console.info(newSeed)
     return newSeed;
+  }
+
+  smartify(seed: string, start: number, length: number): string {
+    const minLength = start + (length);
+    const steps = this.reverseGauss(minLength);
+
+    let returnString = seed;
+    for (let i = 0; i < steps; i++) {
+      const first = returnString.substring(0, i);
+      const second = returnString.substring(i, returnString.length - 1);
+      returnString = second + reverse(first.split('')).join('');
+    }
+    return returnString
+  }
+
+  reverseGauss(extra: number): number {
+    const g = extra * 2;
+    return Math.floor(Math.sqrt(g));
   }
 }
