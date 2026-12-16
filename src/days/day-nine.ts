@@ -23,10 +23,6 @@ export class DayNine extends AbstractDay {
   override partOne(example: Example): Answer {
     const lines = reverse(this.readFile<string[]>(9, example).map((line) => reverse(line.split('')).join('')));
     const board = this.buildBoard(lines);
-    board.nodes.forEach((n) => {
-      console.info(n.id, n.data.kind, n.data.x, n.data.y)
-    })
-    console.warn(board.nodes.size);
 
     return 0;
   }
