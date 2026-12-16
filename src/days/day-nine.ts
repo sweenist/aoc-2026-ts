@@ -1,6 +1,6 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example, Point } from '../types.ts';
-import { Edge, Graph, Node } from 'excalibur';
+import { Graph, Node } from 'excalibur';
 import { reverse } from 'es-toolkit/compat';
 
 class BoardNodule {
@@ -21,11 +21,12 @@ class BoardNodule {
 export class DayNine extends AbstractDay {
 
   override partOne(example: Example): Answer {
-    const lines = reverse(this.readFile<string[]>(9, example).map((line) => reverse(line)));
+    const lines = reverse(this.readFile<string[]>(9, example).map((line) => reverse(line.split('')).join('')));
     const board = this.buildBoard(lines);
     board.nodes.forEach((n) => {
       console.info(n.id, n.data.kind, n.data.x, n.data.y)
     })
+    console.warn(board.nodes.size);
 
     return 0;
   }
@@ -65,19 +66,22 @@ export class DayNine extends AbstractDay {
         continue;
 
       const id = this.id(position);
-      if (!processed.add(id)) {
+      if (processed.has(id)) {
+
         const existingNode = Array.from(graph.nodes.values()).find((n) => n.data.x === position.x && n.data.y === position.y)!;
-        node.registerNewEdge(new Edge<BoardNodule>(node, existingNode));
+        if (Array.from(node.edges).some((e) => e.target === existingNode || e.source === existingNode))
+          continue;
+        graph.addEdge(node, existingNode);
         continue;
       }
-
-      const newNode = graph.addNode(new BoardNodule(inputs[position.x][position.y], position.x, position.y));
-      newNode.registerNewEdge(new Edge<BoardNodule>(node, newNode));
-
+      processed.add(id);
+      const newNode = graph.addNode(new BoardNodule(inputs[position.y][position.x], position.x, position.y));
+      graph.addEdge(node, newNode);
+      this.connect(inputs, newNode, graph, processed);
     }
   }
 
   id(point: Point) {
-    return point.y * this.boardHeight + point.x;
+    return point.y * this.boardWidth + point.x;
   }
 }
