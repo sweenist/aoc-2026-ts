@@ -159,15 +159,21 @@ export class DayNine extends AbstractDay {
   }
 
   identifyTraces(board: BoardNodule[]) {
-    const tracedPaths = board.filter((b) => !b.isDamaged);
+    const damagedPaths = board.filter((b) => b.isDamaged);
 
-    for (const node of tracedPaths) {
+    for (const node of damagedPaths) {
       const allowed = allowedPaths[node.kind];
       for (const direction in FourWay) {
         const adjacent = FourWay[direction as Directions];
         const position = { x: node.x + adjacent.x, y: node.y + adjacent.y };
-        //iterate through four directions
-        //check allowed connectors
+        if (this.outOfBounds(position))
+          continue;
+
       }
     }
   }
+
+  outOfBounds(point: Point) {
+    return point.x < 0 || point.y < 0 || point.x > this.xBound || point.y > this.yBound;
+  }
+}
