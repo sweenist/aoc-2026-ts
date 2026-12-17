@@ -2,8 +2,64 @@ import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example, Point } from '../types.ts';
 import { reverse } from 'es-toolkit/compat';
 
+type BoardPath = '#' | 'F' | 'J' | '7' | 'L' | '-' | '|' | '.';
+
+const FourWay = {
+  'UP': { x: 0, y: 1 },
+  'RIGHT': { x: -1, y: 0 },
+  'LEFT': { x: 1, y: 0 },
+  'DOWN': { x: 0, y: -1 }
+} as const;
+
+type Directions = keyof typeof FourWay;
+
+const allowedPaths: Partial<Record<BoardPath, Record<Directions, BoardPath[]>>> = {
+  'F': {
+    'RIGHT': ['-', '7', 'J'],
+    'LEFT': ['|', '7', 'J'],
+    'UP': ['-', 'L', 'J'],
+    'DOWN': ['|', 'J', 'L']
+  },
+  'J': {
+    'RIGHT': ['|', 'L', 'F'],
+    'LEFT': ['-', 'L', 'F'],
+    'UP': ['|', '7', 'F'],
+    'DOWN': ['-', 'F', '7']
+  },
+  '7': {
+    'RIGHT': ['|', 'L', 'F'],
+    'LEFT': ['-', 'L', 'F'],
+    'UP': ['-', '7', 'L'],
+    'DOWN': ['|', 'J', 'L'],
+  },
+  'L': {
+    'RIGHT': ['-', '7', 'J'],
+    'LEFT': ['|', '7', 'J'],
+    'UP': ['|', '7', 'F'],
+    'DOWN': ['-', 'F', '7'],
+  },
+  '-': {
+    'RIGHT': ['-', '7', 'J'],
+    'LEFT': ['-', 'L', 'F'],
+    'UP': ['-', 'L', 'J'],
+    'DOWN': ['-', 'F', '7'],
+  },
+  '|': {
+    'RIGHT': ['|', 'L', 'F'],
+    'LEFT': ['|', '7', 'J'],
+    'UP': ['|', '7', 'F'],
+    'DOWN': ['|', 'J', 'L']
+  },
+  '#': {
+    'RIGHT': ['|', 'L', 'F'],
+    'LEFT': ['|', '7', 'J'],
+    'UP': ['-', 'J', 'L'],
+    'DOWN': ['-', 'F', '7']
+  }
+};
+
 class BoardNodule {
-  constructor(kind: string, x: number, y: number) {
+  constructor(kind: BoardPath, x: number, y: number) {
     this.x = x;
     this.y = y;
     this.kind = kind;
@@ -11,7 +67,7 @@ class BoardNodule {
 
   x: number;
   y: number;
-  kind: string;
+  kind: BoardPath;
 
   get isObstruction() { return this.kind === '#' }
 
@@ -39,6 +95,7 @@ export class DayNine extends AbstractDay {
     const lines = reverse(this.readFile<string[]>(9, example).map((line) => reverse(line.split('')).join('')));
     const board = this.buildBoard(lines);
     this.assignCorners(board);
+    this.identifyTraces(board);
 
     return 0;
   }
@@ -62,7 +119,7 @@ export class DayNine extends AbstractDay {
     this.boardWidth = input[0].length;
     this.boardHeight = input.length;
     const ids = new Set<number>([0]);
-    const initialNode = new BoardNodule(input[0][0], 0, 0);
+    const initialNode = new BoardNodule(input[0][0] as BoardPath, 0, 0);
     const layout = [initialNode];
 
     this.connect(input, initialNode, layout, ids);
@@ -82,7 +139,7 @@ export class DayNine extends AbstractDay {
         continue;
 
       processed.add(id);
-      const newNode = new BoardNodule(inputs[position.y][position.x], position.x, position.y);
+      const newNode = new BoardNodule(inputs[position.y][position.x] as BoardPath, position.x, position.y);
       layout.push(newNode);
       this.connect(inputs, newNode, layout, processed);
     }
@@ -99,6 +156,18 @@ export class DayNine extends AbstractDay {
     for (const corner of corners) {
       corner.assignCorner();
     }
-
   }
-}
+
+  identifyTraces(board: BoardNodule[]) {
+    const tracedPaths = board.filter((b) => !b.isDamaged);
+
+    for (const node of tracedPaths) {
+      const allowed = allowedPaths[node.kind];
+      for (const direction in FourWay) {
+        const adjacent = FourWay[direction as Directions];
+        const position = { x: node.x + adjacent.x, y: node.y + adjacent.y };
+        //iterate through four directions
+        //check allowed connectors
+      }
+    }
+  }
