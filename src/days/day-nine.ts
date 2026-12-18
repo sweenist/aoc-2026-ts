@@ -1,209 +1,247 @@
+import { reverse, sortBy } from 'es-toolkit/compat';
 import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example, Point } from '../types.ts';
-import { reverse, intersection } from 'es-toolkit/compat';
-import { compact } from 'es-toolkit';
+import { log } from '../utils.ts';
 
 type BoardPath = '#' | 'F' | 'J' | '7' | 'L' | '-' | '|' | '.';
+type Junction = 'F' | 'J' | '7' | 'L' | '-' | '|';
+type Direction = 'UP' | 'RIGHT' | 'DOWN' | 'LEFT';
 
-const adjacentOffsets = [
-  { x: 0, y: 1 },
-  { x: 1, y: 0 },
-  { x: -1, y: 0 },
-  { x: 0, y: -1 }
-] as const;
+const DIRECTION_OFFSETS: Record<Direction, Point> = {
+  UP: { x: 0, y: 1 },
+  RIGHT: { x: -1, y: 0 },
+  DOWN: { x: 0, y: -1 },
+  LEFT: { x: 1, y: 0 }
+};
 
-// Directions in relation from center node
-const FourWayOutbound = {
-  'UP': { x: 0, y: 1 },
-  'RIGHT': { x: -1, y: 0 },
-  'LEFT': { x: 1, y: 0 },
-  'DOWN': { x: 0, y: -1 }
-} as const;
+const OppositeDirections: Record<Direction, Direction> = {
+  LEFT: 'RIGHT',
+  RIGHT: 'LEFT',
+  UP: 'DOWN',
+  DOWN: 'UP'
+}
 
-type Directions = keyof typeof FourWayOutbound;
-// Direction in relation to center node
-const FourWayInbound = new Map<string, Directions>(
-  [['0,-1', 'UP'],
-  ['1,0', 'RIGHT'],
-  ['-1,0', 'LEFT'],
-  ['0,1', 'DOWN']
-  ]);
-
-const allowedPaths: Partial<Record<BoardPath, Record<Directions, BoardPath[]>>> = {
-  'F': {
-    'RIGHT': ['-', '7', 'J'],
-    'LEFT': ['|', '7', 'J'],
-    'UP': ['-', 'L', 'J'],
-    'DOWN': ['|', 'J', 'L']
+const allowedNeighborKinds: Partial<Record<BoardPath, Record<Direction, BoardPath[]>>> = {
+  F: {
+    RIGHT: ['-', '7', 'J'],
+    LEFT: ['|', '7', 'J'],
+    UP: ['-', 'L', 'J'],
+    DOWN: ['|', 'J', 'L']
   },
-  'J': {
-    'RIGHT': ['|', 'L', 'F'],
-    'LEFT': ['-', 'L', 'F'],
-    'UP': ['|', '7', 'F'],
-    'DOWN': ['-', 'F', '7']
+  J: {
+    RIGHT: ['|', 'L', 'F'],
+    LEFT: ['-', 'L', 'F'],
+    UP: ['|', '7', 'F'],
+    DOWN: ['-', 'F', '7']
   },
   '7': {
-    'RIGHT': ['|', 'L', 'F'],
-    'LEFT': ['-', 'L', 'F'],
-    'UP': ['-', '7', 'L'],
-    'DOWN': ['|', 'J', 'L'],
+    RIGHT: ['|', 'L', 'F'],
+    LEFT: ['-', 'L', 'F'],
+    UP: ['-', 'J', 'L'],
+    DOWN: ['|', 'J', 'L']
   },
-  'L': {
-    'RIGHT': ['-', '7', 'J'],
-    'LEFT': ['|', '7', 'J'],
-    'UP': ['|', '7', 'F'],
-    'DOWN': ['-', 'F', '7'],
+  L: {
+    RIGHT: ['-', '7', 'J'],
+    LEFT: ['|', '7', 'J'],
+    UP: ['|', '7', 'F'],
+    DOWN: ['-', 'F', '7']
   },
   '-': {
-    'RIGHT': ['-', '7', 'J'],
-    'LEFT': ['-', 'L', 'F'],
-    'UP': ['-', 'L', 'J'],
-    'DOWN': ['-', 'F', '7'],
+    RIGHT: ['-', '7', 'J'],
+    LEFT: ['-', 'L', 'F'],
+    UP: ['-', 'L', 'J'],
+    DOWN: ['-', 'F', '7']
   },
   '|': {
-    'RIGHT': ['|', 'L', 'F'],
-    'LEFT': ['|', '7', 'J'],
-    'UP': ['|', '7', 'F'],
-    'DOWN': ['|', 'J', 'L']
+    RIGHT: ['|', 'L', 'F'],
+    LEFT: ['|', '7', 'J'],
+    UP: ['|', '7', 'F'],
+    DOWN: ['|', 'J', 'L']
   },
   '#': {
-    'RIGHT': ['|', 'L', 'F'],
-    'LEFT': ['|', '7', 'J'],
-    'UP': ['-', 'J', 'L'],
-    'DOWN': ['-', 'F', '7']
+    RIGHT: ['|', 'L', 'F'],
+    LEFT: ['|', '7', 'J'],
+    UP: ['-', 'J', 'L'],
+    DOWN: ['-', 'F', '7']
   }
+};
+
+const junctionConnections: Record<Junction, Direction[]> = {
+  F: ['RIGHT', 'DOWN'],
+  J: ['UP', 'LEFT'],
+  '7': ['DOWN', 'LEFT'],
+  L: ['UP', 'RIGHT'],
+  '-': ['LEFT', 'RIGHT'],
+  '|': ['UP', 'DOWN']
 };
 
 class BoardNodule {
   constructor(kind: BoardPath, x: number, y: number) {
+    this.kind = kind;
     this.x = x;
     this.y = y;
-    this.kind = kind;
   }
 
   x: number;
   y: number;
   kind: BoardPath;
 
-  get isObstruction() { return this.kind === '#' }
-
-  get isDamaged() { return this.kind === '.' }
-
-  possibleNeighbors(direction: Directions): BoardPath[] {
-    return allowedPaths[this.kind]
-      ? allowedPaths[this.kind]![direction]
-      : [];
+  get point(): Point {
+    return { x: this.x, y: this.y };
   }
 
-  assignCorner() {
-    if (this.isDamaged) {
-      if (this.x === 0)
-        if (this.y === 0)
-          this.kind = 'J';
-        else
-          this.kind = '7';
-      else
-        if (this.y === 0)
-          this.kind = 'L'
-        else
-          this.kind = 'F';
-    }
+  get isObstruction(): boolean {
+    return this.kind === '#';
+  }
+
+  get isDamaged(): boolean {
+    return this.kind === '.';
+  }
+
+  possibleNeighbors(direction: Direction): BoardPath[] {
+    const returnValue = this.isDamaged ? [] : allowedNeighborKinds[this.kind]?.[direction] ?? [];
+    console.info(`Node ${this.kind}:${this.x},${this.y} for direction ${direction} has ${returnValue.join(',')}`);
+    return returnValue
   }
 }
 
+class Board {
+  constructor(input: string[]) {
+    this.width = input[0].length;
+    this.height = input.length;
+    this.nodes = new Map<string, BoardNodule>();
+
+    for (let y = 0; y < this.height; y++) {
+      for (let x = 0; x < this.width; x++) {
+        const point = { x, y };
+        this.nodes.set(this.pointKey(point), new BoardNodule(input[y][x] as BoardPath, x, y));
+      }
+    }
+  }
+
+  readonly width: number;
+  readonly height: number;
+  readonly nodes: Map<string, BoardNodule>;
+
+  get xBound(): number {
+    return this.width - 1;
+  }
+
+  get yBound(): number {
+    return this.height - 1;
+  }
+
+  pointKey(point: Point): string {
+    return `${point.x},${point.y}`;
+  }
+
+  nodeAt(point: Point): BoardNodule | undefined {
+    return this.nodes.get(this.pointKey(point));
+  }
+
+  neighbors(node: BoardNodule): Array<{ direction: Direction; node: BoardNodule }> {
+    const neighbors: Array<{ direction: Direction; node: BoardNodule }> = [];
+    for (const [direction, offset] of Object.entries(DIRECTION_OFFSETS) as [Direction, Point][]) {
+      const neighbor = this.nodeAt({ x: node.x + offset.x, y: node.y + offset.y });
+      if (neighbor)
+        neighbors.push({ direction, node: neighbor });
+    }
+    return neighbors;
+  }
+
+  assignCorners(): void {
+    const corners: Array<[Point, Junction]> = [
+      [{ x: 0, y: 0 }, 'J'],
+      [{ x: this.xBound, y: 0 }, 'L'],
+      [{ x: 0, y: this.yBound }, '7'],
+      [{ x: this.xBound, y: this.yBound }, 'F']
+    ];
+
+    for (const [point, corner] of corners) {
+      const node = this.nodeAt(point);
+      if (node?.isDamaged)
+        node.kind = corner;
+    }
+  }
+
+  repairDamagedNodes(): void {
+    for (const node of this.nodes.values()) {
+      if (!node.isDamaged)
+        continue;
+
+      const knownNeighbors = this.neighbors(node).filter(({ node: neighbor }) =>
+        !neighbor.isDamaged);
+      if (knownNeighbors.length === 0)
+        continue;
+
+      console.info(`Processing node: ${node.kind} at ${node.x},${node.y}`);
+      const possibilitiesByNeighbor = knownNeighbors.map(({ direction, node: neighbor }) => {
+        log.warn(`\t${neighbor.x},${neighbor.y}: ${neighbor.kind} (${direction})`);
+        return new Set(neighbor.possibleNeighbors(OppositeDirections[direction]));
+      });
+
+      let possibilities = intersection(possibilitiesByNeighbor);
+      possibilities = this.removeEdgeImpossible(possibilities, node);
+
+      if (possibilities.length === 1)
+        console.info(`Node: ${node.kind} at ${node.x},${node.y} could be ${possibilities[0]}`);
+      else if (possibilities.length > 0)
+        console.info(`Node: ${node.kind} at ${node.x},${node.y} has many options ${possibilities.join(', ')}`);
+      log.warn('-----')
+    }
+  }
+
+  print() {
+    const lines: string[] = [];
+
+    for (let y = 0; y < this.height; y++) {
+      let line = '';
+      for (let x = 0; x < this.width; x++) {
+        line += this.nodeAt({ x, y })?.kind ?? '.';
+      }
+      lines.push(line);
+    }
+
+    return lines.join('\n');
+  }
+
+  private removeEdgeImpossible(possibilities: BoardPath[], node: BoardNodule): Junction[] {
+    const outsideDirections = new Set<Direction>();
+    if (node.x === 0) outsideDirections.add('RIGHT');
+    if (node.x === this.xBound) outsideDirections.add('LEFT');
+    if (node.y === 0) outsideDirections.add('DOWN');
+    if (node.y === this.yBound) outsideDirections.add('UP');
+
+    if (outsideDirections.size > 0)
+      log.warn(`${node.x},${node.y} has outOfBounds at ${Array.from(outsideDirections.values()).join(',')}`)
+    return (possibilities.filter((kind): kind is Junction => kind in junctionConnections))
+      .filter((kind) => [...outsideDirections].every(direction =>
+        !junctionConnections[kind].includes(direction)));
+  }
+}
+
+function intersection(possibilities: Set<BoardPath>[]): BoardPath[] {
+  if (possibilities.length === 0)
+    return [];
+
+  const [first, ...rest] = possibilities;
+  return [...first].filter(possible =>
+    rest.every(otherPossibilities => otherPossibilities.has(possible)));
+}
+
 export class DayNine extends AbstractDay {
-
   override partOne(example: Example): Answer {
-    const lines = reverse(this.readFile<string[]>(9, example).map((line) => reverse(line.split('')).join('')));
-    const board = this.buildBoard(lines);
-    this.assignCorners(board);
-    this.identifyTraces(board);
+    const lines = reverse(this.readFile<string[]>(9, example)
+      .map(line => reverse(line.split('')).join('')));
 
+    const board = new Board(lines);
+    board.assignCorners();
+    board.repairDamagedNodes();
+    board.print();
     return 0;
   }
 
   override partTwo(example: Example): Answer {
     return 0;
-  }
-
-  boardWidth: number = 0;
-  boardHeight: number = 0;
-
-  get xBound() {
-    return this.boardWidth - 1;
-  }
-
-  get yBound() {
-    return this.boardHeight - 1;
-  }
-
-  buildBoard(input: string[]): Map<string, BoardNodule> {
-    this.boardWidth = input[0].length;
-    this.boardHeight = input.length;
-
-    const initialNode = new BoardNodule(input[0][0] as BoardPath, 0, 0);
-    const nodeMap = new Map<string, BoardNodule>();
-
-    nodeMap.set(this.pointKey({ x: 0, y: 0 }), initialNode);
-    this.connect(input, initialNode, nodeMap);
-
-    return nodeMap;
-  }
-
-  connect(inputs: string[], node: BoardNodule, processed: Map<string, BoardNodule>) {
-    for (const adjacent of [{ x: 1, y: 0 }, { x: 0, y: 1 }]) {
-      const position = { x: node.x + adjacent.x, y: node.y + adjacent.y };
-
-      if (position.x === this.boardWidth || position.y === this.boardHeight)
-        continue;
-
-      const key = this.pointKey(position);
-      if (processed.has(key))
-        continue;
-
-      const newNode = new BoardNodule(inputs[position.y][position.x] as BoardPath, position.x, position.y);
-      processed.set(key, newNode);
-
-      this.connect(inputs, newNode, processed);
-    }
-  }
-
-  id(point: Point) {
-    return point.y * this.boardWidth + point.x;
-  }
-
-  pointKey(point: Point) {
-    return `${point.x},${point.y}`;
-  }
-
-  assignCorners(board: Map<string, BoardNodule>) {
-    const corners = [[0, 0], [this.xBound, 0], [0, this.yBound], [this.xBound, this.yBound]]
-    const cornerNodes = corners.map(([x, y]) => board.get(this.pointKey({ x, y }))!);
-    for (const corner of cornerNodes) {
-      corner.assignCorner();
-    }
-  }
-
-  identifyTraces(board: Map<string, BoardNodule>) {
-    const damagedPaths = Array.from(board.values()).filter((node) => node.isDamaged
-      && adjacentOffsets.some((offset) => {
-        const adjacent = board.get(this.pointKey({ x: node.x + offset.x, y: node.y + offset.y }));
-        return adjacent && !adjacent.isDamaged;
-      }));
-
-    for (const node of damagedPaths) {
-      const possibilities = intersection(...compact(adjacentOffsets.map((adj) => {
-        const key = this.pointKey({ x: node.x + adj.x, y: node.y + adj.y });
-        const adjacentNode = board.get(key);
-        return adjacentNode?.possibleNeighbors(FourWayInbound.get(key)!)
-      })));
-      if (possibilities.length === 1) {
-        console.info(`Node: ${node.kind} at ${node.x},${node.y} could be ${possibilities[0]}`);
-      }
-      else {
-
-        console.info(`Node: ${node.kind} at ${node.x},${node.y} has many options ${possibilities.join(', ')}`);
-      }
-    }
   }
 }
