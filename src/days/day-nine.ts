@@ -83,6 +83,10 @@ const nodeCosts: Record<Junction, number> = {
   'J': 13,
 }
 
+function pointKey(point: Point): string {
+  return `${point.x},${point.y}`;
+}
+
 class BoardNodule {
   constructor(kind: BoardPath, x: number, y: number) {
     this.kind = kind;
@@ -96,6 +100,10 @@ class BoardNodule {
 
   get point(): Point {
     return { x: this.x, y: this.y };
+  }
+
+  get key(): string {
+    return pointKey(this.point);
   }
 
   get isObstruction(): boolean {
@@ -127,7 +135,7 @@ class Board {
     for (let y = 0; y < this.height; y++) {
       for (let x = 0; x < this.width; x++) {
         const point = { x, y };
-        this.nodes.set(this.pointKey(point), new BoardNodule(input[y][x] as BoardPath, x, y));
+        this.nodes.set(pointKey(point), new BoardNodule(input[y][x] as BoardPath, x, y));
       }
     }
   }
@@ -144,12 +152,8 @@ class Board {
     return this.height - 1;
   }
 
-  pointKey(point: Point): string {
-    return `${point.x},${point.y}`;
-  }
-
   nodeAt(point: Point): BoardNodule | undefined {
-    return this.nodes.get(this.pointKey(point));
+    return this.nodes.get(pointKey(point));
   }
 
   neighbors(node: BoardNodule): Array<{ direction: Direction; node: BoardNodule }> {
@@ -234,7 +238,7 @@ class Board {
         break;
       }
 
-      const visited = new Set<string>(this.pointKey(nodeCandidate.point));
+      const visited = new Set<string>(pointKey(nodeCandidate.point));
       this.traceNodePath(nodeCandidate, visited);
     }
 
