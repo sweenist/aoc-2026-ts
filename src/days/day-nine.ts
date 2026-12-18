@@ -177,12 +177,21 @@ class Board {
     }
   }
 
-  repairDamagedNodes(): number {
+  repairDamagedNodes() {
     let passes = -1
     while (passes != 0) {
       passes = this.attemptNodeRepair();
     }
+  }
 
+  repairAllNodes() {
+    let passes = -1
+    while (passes != 0) {
+      passes = this.attemptNodeRepair();
+    }
+  }
+
+  getBoardRepairTime(): number {
     return sum(Array.from(this.nodes.values())
       .filter((n) => !n.isObstruction && !n.isDamaged)
       .map((node) => node.cost()));
@@ -252,7 +261,10 @@ export class DayNine extends AbstractDay {
 
     const board = new Board(lines);
     board.assignCorners();
-    return board.repairDamagedNodes();
+    board.repairDamagedNodes();
+    const answer = board.getBoardRepairTime();
+    board.print();
+    return answer;
   }
 
   override partTwo(example: Example): Answer {
