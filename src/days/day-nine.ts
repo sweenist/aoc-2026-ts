@@ -1,4 +1,4 @@
-import { reverse, sortBy } from 'es-toolkit/compat';
+import { reverse } from 'es-toolkit/compat';
 import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example, Point } from '../types.ts';
 import { log } from '../utils.ts';
@@ -75,6 +75,15 @@ const junctionConnections: Record<Junction, Direction[]> = {
   '|': ['UP', 'DOWN']
 };
 
+const nodeCosts: Record<Junction, number> = {
+  '|': 2,
+  '-': 3,
+  'F': 5,
+  '7': 7,
+  'L': 11,
+  'J': 13,
+}
+
 class BoardNodule {
   constructor(kind: BoardPath, x: number, y: number) {
     this.kind = kind;
@@ -96,6 +105,13 @@ class BoardNodule {
 
   get isDamaged(): boolean {
     return this.kind === '.';
+  }
+
+  cost(): number {
+    const multiplier = 1 + this.y + (this.x * 1000);
+    const nodeCost = nodeCosts[this.kind as Junction] ?? 0
+
+    return nodeCost * multiplier;
   }
 
   possibleNeighbors(direction: Direction): BoardPath[] {
@@ -164,7 +180,17 @@ class Board {
     }
   }
 
-  repairDamagedNodes(): void {
+  repairDamagedNodes(): number {
+    let passes = -1
+    while (passes != 0) {
+      passes = this.attemptNodeRepair();
+    }
+
+
+  }
+
+  private attemptNodeRepair(): number {
+    let repairedNodeCount = 0;
     for (const node of this.nodes.values()) {
       if (!node.isDamaged)
         continue;
@@ -183,12 +209,16 @@ class Board {
       let possibilities = intersection(possibilitiesByNeighbor);
       possibilities = this.removeEdgeImpossible(possibilities, node);
 
-      if (possibilities.length === 1)
+      if (possibilities.length === 1) {
+        repairedNodeCount++;
+        node.kind = possibilities[0];
         console.info(`Node: ${node.kind} at ${node.x},${node.y} could be ${possibilities[0]}`);
-      else if (possibilities.length > 0)
-        console.info(`Node: ${node.kind} at ${node.x},${node.y} has many options ${possibilities.join(', ')}`);
+      }
+      // else if (possibilities.length > 0)
+      //   console.info(`Node: ${node.kind} at ${node.x},${node.y} has many options ${possibilities.join(', ')}`);
       log.warn('-----')
     }
+    return repairedNodeCount;
   }
 
   print() {
@@ -232,7 +262,7 @@ export class DayNine extends AbstractDay {
 
     const board = new Board(lines);
     board.assignCorners();
-    board.repairDamagedNodes();
+    const answer = board.repairDamagedNodes();
     board.print();
     return 0;
   }
