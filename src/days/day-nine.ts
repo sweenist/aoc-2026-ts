@@ -1,7 +1,6 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example, Point } from '../types.ts';
 import { sum } from 'es-toolkit';
-import { array } from 'node:stream/iter';
 
 type BoardPath = '#' | 'F' | 'J' | '7' | 'L' | '-' | '|' | '.';
 type Junction = 'F' | 'J' | '7' | 'L' | '-' | '|';
