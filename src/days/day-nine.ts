@@ -2,6 +2,7 @@ import { reverse } from 'es-toolkit/compat';
 import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example, Point } from '../types.ts';
 import { log } from '../utils.ts';
+import { sum } from 'es-toolkit';
 
 type BoardPath = '#' | 'F' | 'J' | '7' | 'L' | '-' | '|' | '.';
 type Junction = 'F' | 'J' | '7' | 'L' | '-' | '|';
@@ -186,7 +187,9 @@ class Board {
       passes = this.attemptNodeRepair();
     }
 
-
+    return sum(Array.from(this.nodes.values())
+      .filter((n) => !n.isObstruction && !n.isDamaged)
+      .map((node) => node.cost()));
   }
 
   private attemptNodeRepair(): number {
@@ -222,9 +225,9 @@ class Board {
   }
 
   print() {
-    for (let y = this.yBound; y >= 0; y--) {
+    for (let y = 0; y < this.height; y++) {
       let line = '';
-      for (let x = this.xBound; x >= 0; x--) {
+      for (let x = 0; x < this.width; x++) {
         line += this.nodeAt({ x, y })?.kind ?? '.';
       }
       console.info(line);
