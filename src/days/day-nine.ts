@@ -1,6 +1,7 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example, Point } from '../types.ts';
 import { sum } from 'es-toolkit';
+import { array } from 'node:stream/iter';
 
 type BoardPath = '#' | 'F' | 'J' | '7' | 'L' | '-' | '|' | '.';
 type Junction = 'F' | 'J' | '7' | 'L' | '-' | '|';
@@ -221,6 +222,31 @@ class Board {
       }
     }
     return repairedNodeCount;
+  }
+
+  private completeNodeTraces() {
+    let isConnecting = true;
+    while (isConnecting) {
+      const nodeCandidate = Array.from(this.nodes.values())
+        .find((node) => node.isDamaged && this.neighbors(node).filter(({ node: n2 }) => n2.isDamaged).length === 1);
+
+      if (!nodeCandidate) {
+        isConnecting = false;
+        break;
+      }
+
+      const visited = new Set<string>(this.pointKey(nodeCandidate.point));
+      this.traceNodePath(nodeCandidate, visited);
+    }
+
+    if (Array.from(this.nodes.values()).find((node) => node.isDamaged)) {
+      this.print();
+      throw new Error(`Should be no more damaged nodes`);
+    }
+  }
+
+  private traceNodePath(node: BoardNodule, visited: Set<string>) {
+    //find own potential junctions
   }
 
   print() {
