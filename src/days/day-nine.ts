@@ -192,17 +192,13 @@ class Board {
   }
 
   print() {
-    const lines: string[] = [];
-
-    for (let y = 0; y < this.height; y++) {
+    for (let y = this.yBound; y >= 0; y--) {
       let line = '';
-      for (let x = 0; x < this.width; x++) {
+      for (let x = this.xBound; x >= 0; x--) {
         line += this.nodeAt({ x, y })?.kind ?? '.';
       }
-      lines.push(line);
+      console.info(line);
     }
-
-    return lines.join('\n');
   }
 
   private removeEdgeImpossible(possibilities: BoardPath[], node: BoardNodule): Junction[] {
