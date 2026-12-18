@@ -94,11 +94,13 @@ class BoardNodule {
     this.kind = kind;
     this.x = x;
     this.y = y;
+    this.possibleJunctions = this.isDamaged ? ['F', 'J', '7', 'L', '-', '|'] : [];
   }
 
   x: number;
   y: number;
   kind: BoardPath;
+  possibleJunctions: Junction[];
 
   get point(): Point {
     return { x: this.x, y: this.y };
@@ -222,6 +224,9 @@ class Board {
       if (possibilities.length === 1) {
         repairedNodeCount++;
         node.kind = possibilities[0];
+      }
+      else {
+        node.possibleJunctions = [...possibilities] as Junction[];
       }
     }
     return repairedNodeCount;
