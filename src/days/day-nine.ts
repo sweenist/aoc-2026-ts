@@ -1,6 +1,8 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example, Point } from '../types.ts';
 import { sum } from 'es-toolkit';
+import { log, shiftPoint } from '../utils.ts';
+import { first } from 'es-toolkit/compat';
 
 type BoardPath = '#' | 'F' | 'J' | '7' | 'L' | '-' | '|' | '.';
 type Junction = 'F' | 'J' | '7' | 'L' | '-' | '|';
@@ -189,10 +191,8 @@ class Board {
   }
 
   repairAllNodes() {
-    let passes = -1
-    while (passes != 0) {
-      passes = this.attemptNodeRepair();
-    }
+    this.repairDamagedNodes();
+    this.completeNodeTraces();
   }
 
   getBoardRepairTime(): number {
@@ -228,28 +228,34 @@ class Board {
   }
 
   private completeNodeTraces() {
-    let isConnecting = true;
-    while (isConnecting) {
-      const nodeCandidate = Array.from(this.nodes.values())
-        .find((node) => node.isDamaged && this.neighbors(node).filter(({ node: n2 }) => n2.isDamaged).length === 1);
+    let currentLocation = { x: 0, y: 0 };
+    const firstNode = this.nodeAt(currentLocation)!;
+    let direction: Direction = junctionConnections[firstNode.kind as Junction][0];
+    //prefill visited with obstacles that cannot be visited
+    const visited = new Set<string>(Array.from(this.nodes.values()).filter((n) => n.isObstruction).map((n) => n.key));
+    visited.add(firstNode.key);
 
-      if (!nodeCandidate) {
-        isConnecting = false;
+    while (true) {
+      currentLocation = shiftPoint(currentLocation, DIRECTION_OFFSETS[direction])
+      let nextNode = this.nodeAt(currentLocation)!;
+      if (visited.has(nextNode.key))
         break;
+
+      if (nextNode.isDamaged) {
+        // go into some sort of Minimum RemainingValues with Backtracking or collect nodes to fix after potential path found
+
       }
+      direction = first(junctionConnections[nextNode?.kind as Junction].filter((j) => j != OppositeDirections[direction]))!;
 
-      const visited = new Set<string>(pointKey(nodeCandidate.point));
-      this.traceNodePath(nodeCandidate, visited);
+
     }
 
-    if (Array.from(this.nodes.values()).find((node) => node.isDamaged)) {
-      this.print();
-      throw new Error(`Should be no more damaged nodes`);
+    const expectedTravelled = this.height * this.width;
+    if (expectedTravelled != visited.size) {
+      log.error(`Travelled ${visited.size} nodes. Expected ${expectedTravelled}`);
+      throw new Error(`not all nodes visited`);
     }
-  }
 
-  private traceNodePath(node: BoardNodule, visited: Set<string>) {
-    //find own potential junctions
   }
 
   print() {
