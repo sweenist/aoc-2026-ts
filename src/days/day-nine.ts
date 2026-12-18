@@ -1,7 +1,5 @@
-import { reverse } from 'es-toolkit/compat';
 import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example, Point } from '../types.ts';
-import { log } from '../utils.ts';
 import { sum } from 'es-toolkit';
 
 type BoardPath = '#' | 'F' | 'J' | '7' | 'L' | '-' | '|' | '.';
@@ -9,10 +7,10 @@ type Junction = 'F' | 'J' | '7' | 'L' | '-' | '|';
 type Direction = 'UP' | 'RIGHT' | 'DOWN' | 'LEFT';
 
 const DIRECTION_OFFSETS: Record<Direction, Point> = {
-  UP: { x: 0, y: 1 },
-  RIGHT: { x: -1, y: 0 },
-  DOWN: { x: 0, y: -1 },
-  LEFT: { x: 1, y: 0 }
+  UP: { x: 0, y: -1 },
+  RIGHT: { x: 1, y: 0 },
+  DOWN: { x: 0, y: 1 },
+  LEFT: { x: -1, y: 0 }
 };
 
 const OppositeDirections: Record<Direction, Direction> = {
@@ -116,9 +114,7 @@ class BoardNodule {
   }
 
   possibleNeighbors(direction: Direction): BoardPath[] {
-    const returnValue = this.isDamaged ? [] : allowedNeighborKinds[this.kind]?.[direction] ?? [];
-    console.info(`Node ${this.kind}:${this.x},${this.y} for direction ${direction} has ${returnValue.join(',')}`);
-    return returnValue
+    return this.isDamaged ? [] : allowedNeighborKinds[this.kind]?.[direction] ?? [];
   }
 }
 
@@ -168,10 +164,10 @@ class Board {
 
   assignCorners(): void {
     const corners: Array<[Point, Junction]> = [
-      [{ x: 0, y: 0 }, 'J'],
-      [{ x: this.xBound, y: 0 }, 'L'],
-      [{ x: 0, y: this.yBound }, '7'],
-      [{ x: this.xBound, y: this.yBound }, 'F']
+      [{ x: 0, y: 0 }, 'F'],
+      [{ x: this.xBound, y: 0 }, '7'],
+      [{ x: 0, y: this.yBound }, 'L'],
+      [{ x: this.xBound, y: this.yBound }, 'J']
     ];
 
     for (const [point, corner] of corners) {
@@ -203,9 +199,7 @@ class Board {
       if (knownNeighbors.length === 0)
         continue;
 
-      console.info(`Processing node: ${node.kind} at ${node.x},${node.y}`);
       const possibilitiesByNeighbor = knownNeighbors.map(({ direction, node: neighbor }) => {
-        log.warn(`\t${neighbor.x},${neighbor.y}: ${neighbor.kind} (${direction})`);
         return new Set(neighbor.possibleNeighbors(OppositeDirections[direction]));
       });
 
@@ -215,11 +209,7 @@ class Board {
       if (possibilities.length === 1) {
         repairedNodeCount++;
         node.kind = possibilities[0];
-        console.info(`Node: ${node.kind} at ${node.x},${node.y} could be ${possibilities[0]}`);
       }
-      // else if (possibilities.length > 0)
-      //   console.info(`Node: ${node.kind} at ${node.x},${node.y} has many options ${possibilities.join(', ')}`);
-      log.warn('-----')
     }
     return repairedNodeCount;
   }
@@ -236,13 +226,11 @@ class Board {
 
   private removeEdgeImpossible(possibilities: BoardPath[], node: BoardNodule): Junction[] {
     const outsideDirections = new Set<Direction>();
-    if (node.x === 0) outsideDirections.add('RIGHT');
-    if (node.x === this.xBound) outsideDirections.add('LEFT');
-    if (node.y === 0) outsideDirections.add('DOWN');
-    if (node.y === this.yBound) outsideDirections.add('UP');
+    if (node.x === 0) outsideDirections.add('LEFT');
+    if (node.x === this.xBound) outsideDirections.add('RIGHT');
+    if (node.y === 0) outsideDirections.add('UP');
+    if (node.y === this.yBound) outsideDirections.add('DOWN');
 
-    if (outsideDirections.size > 0)
-      log.warn(`${node.x},${node.y} has outOfBounds at ${Array.from(outsideDirections.values()).join(',')}`)
     return (possibilities.filter((kind): kind is Junction => kind in junctionConnections))
       .filter((kind) => [...outsideDirections].every(direction =>
         !junctionConnections[kind].includes(direction)));
@@ -260,14 +248,11 @@ function intersection(possibilities: Set<BoardPath>[]): BoardPath[] {
 
 export class DayNine extends AbstractDay {
   override partOne(example: Example): Answer {
-    const lines = reverse(this.readFile<string[]>(9, example)
-      .map(line => reverse(line.split('')).join('')));
+    const lines = this.readFile<string[]>(9, example);
 
     const board = new Board(lines);
     board.assignCorners();
-    const answer = board.repairDamagedNodes();
-    board.print();
-    return 0;
+    return board.repairDamagedNodes();
   }
 
   override partTwo(example: Example): Answer {
