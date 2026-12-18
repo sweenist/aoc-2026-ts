@@ -241,13 +241,11 @@ class Board {
       if (visited.has(nextNode.key))
         break;
 
+      direction = first(junctionConnections[nextNode?.kind as Junction].filter((j) => j != OppositeDirections[direction]))!;
       if (nextNode.isDamaged) {
         // go into some sort of Minimum RemainingValues with Backtracking or collect nodes to fix after potential path found
 
       }
-      direction = first(junctionConnections[nextNode?.kind as Junction].filter((j) => j != OppositeDirections[direction]))!;
-
-
     }
 
     const expectedTravelled = this.height * this.width;
