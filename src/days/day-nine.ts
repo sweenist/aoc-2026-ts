@@ -1,6 +1,6 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example, Point } from '../types.ts';
-import { sum } from 'es-toolkit';
+import { difference, sum } from 'es-toolkit';
 import { log, shiftPoint } from '../utils.ts';
 import { first } from 'es-toolkit/compat';
 
@@ -89,6 +89,11 @@ function pointKey(point: Point): string {
   return `${point.x},${point.y}`;
 }
 
+function keyToPoint(key: string): Point {
+  const points = key.split(',');
+  return { x: Number(points[0]), y: Number(points[1]) };
+}
+
 class BoardNodule {
   constructor(kind: BoardPath, x: number, y: number) {
     this.kind = kind;
@@ -147,6 +152,7 @@ class Board {
   readonly width: number;
   readonly height: number;
   readonly nodes: Map<string, BoardNodule>;
+  pools: DamagePool[] = [];
 
   get xBound(): number {
     return this.width - 1;
@@ -234,6 +240,8 @@ class Board {
 
   private completeNodeTraces() {
     let currentLocation = { x: 0, y: 0 };
+    let previousPoolId = '';
+
     const firstNode = this.nodeAt(currentLocation)!;
     let direction: Direction = junctionConnections[firstNode.kind as Junction][0];
     //prefill visited with obstacles that cannot be visited
@@ -241,15 +249,28 @@ class Board {
     visited.add(firstNode.key);
 
     while (true) {
+      const previousLocation: Point = { x: currentLocation.x, y: currentLocation.y }
       currentLocation = shiftPoint(currentLocation, DIRECTION_OFFSETS[direction])
       let nextNode = this.nodeAt(currentLocation)!;
       if (visited.has(nextNode.key))
         break;
 
-      direction = first(junctionConnections[nextNode?.kind as Junction].filter((j) => j != OppositeDirections[direction]))!;
+
       if (nextNode.isDamaged) {
         // go into some sort of Minimum RemainingValues with Backtracking or collect nodes to fix after potential path found
+        let pool = this.pools.find((p) => p.hasNode(nextNode.key));
+        if (!pool) {
+          pool = DamagePool.buildDamagePool(nextNode, this);
+          pool.setPortOfCall(pointKey(previousLocation));
+          this.pools.push(pool);
+        }
+        previousPoolId = pool.id;
 
+      }
+      else {
+        direction = first(junctionConnections[nextNode?.kind as Junction]
+          .filter((j) => j != OppositeDirections[direction]))!;
+        visited.add(nextNode.key);
       }
     }
 
@@ -281,6 +302,75 @@ class Board {
     return (possibilities.filter((kind): kind is Junction => kind in junctionConnections))
       .filter((kind) => [...outsideDirections].every(direction =>
         !junctionConnections[kind].includes(direction)));
+  }
+}
+
+class DamagePool {
+  constructor(pool: Set<string>, ports: Set<string>) {
+    this.pool = pool;
+    this.ports = ports;
+    this.id = Array.from(pool).join(' ');
+    this.portCount = ports.size;
+  }
+
+  id: string;
+  pool: Set<string>;
+  ports: Set<string>;
+  portCount: number;
+  portOfCall: string = '';
+  lastVisitedPort: string = '';
+  visitedPorts = new Set<string>();
+
+  static buildDamagePool(damaged: BoardNodule, board: Board): DamagePool {
+    const pool = new Set<string>(damaged.key);
+    const ports = new Set<string>();
+
+    this.getPoolsAndPorts(damaged, board, pool, ports);
+    for (const port of ports) {
+      console.info(`\tPort for Node Pool ${damaged.key} at ${port}`)
+    }
+
+    return new DamagePool(pool, ports);
+  }
+
+  static getPoolsAndPorts(damaged: BoardNodule, board: Board, pool: Set<string>, ports: Set<string>) {
+    for (const { direction, node } of board.neighbors(damaged)) {
+      if (!node.isDamaged
+        && junctionConnections[node.kind as Junction].includes(OppositeDirections[direction])) {
+        if (!ports.has(node.key))
+          ports.add(node.key);
+      }
+      else if (node.isDamaged && !pool.has(node.key)) {
+        pool.add(node.key);
+        this.getPoolsAndPorts(node, board, pool, ports);
+      }
+    }
+  }
+
+  hasNode(nodeKey: string): boolean {
+    return this.id.indexOf(nodeKey) > -1;
+  }
+
+  setPortOfCall(key: string) {
+    this.portOfCall = key;
+    this.lastVisitedPort = key;
+    this.visitedPorts.add(this.portOfCall);
+    if (!this.ports.has(key))
+      throw new Error(`Expected ${key} to be in ${Array.from(this.ports).join(', ')}`);
+  }
+
+  getUnvisitedPort(): { key: string, direction: Direction } {
+    const ports = (difference(Array.from(this.visitedPorts), Array.from(this.ports))).map((p) => keyToPoint(p));
+    //determine an eligible port 
+  }
+
+  returnedToPool(key: string): boolean {
+    const hasReturned = this.ports.has(key);
+    if (hasReturned) {
+      this.lastVisitedPort = key;
+      //maybe do other stuff
+    }
+    return hasReturned;
   }
 }
 
