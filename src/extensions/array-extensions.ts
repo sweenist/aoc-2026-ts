@@ -24,3 +24,39 @@ Array.prototype.pointsFromField = function (this: string[], fieldChars: string):
 Array.prototype.getDimensions = function (this: any[], offset: number = 0): Point {
   return { x: this[0].length + offset, y: this.length + offset };
 }
+
+export class StackSet<T> {
+  private items: T[] = [];
+  private seen = new Set<T>();
+
+  push(item: T): boolean {
+    if (this.seen.has(item))
+      return false;
+    this.seen.add(item);
+    this.items.push(item);
+    return true;
+  }
+
+  pop(): T | undefined {
+    const item = this.items.pop();
+    if (item)
+      this.seen.delete(item);
+    return item;
+  }
+
+  peek(): T | undefined {
+    return this.items[this.items.length - 1];
+  }
+
+  has(item: T): boolean {
+    return this.seen.has(item);
+  }
+
+  rollback(item: T) {
+    const index = this.items.indexOf(item);
+    if (index !== -1) {
+      this.items.splice(index + 1);
+      this.seen = new Set(this.items);
+    }
+  }
+}
