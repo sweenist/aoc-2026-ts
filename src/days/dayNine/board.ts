@@ -156,7 +156,7 @@ export class Board {
         checkpoints.push(nextNode.key);
         //Fix this. On failure rollback to checkpoint
 
-        const poolPath = this.advanceNode(nextNode, pool, pointKey(previousLocation), direction, visited);
+        const poolPath = this.advanceNode(nextNode, pool, pointKey(previousLocation), direction);
         if (poolPath === 'Oopsie')
           console.info(`TODO: Rollback`)
         else {
@@ -172,35 +172,31 @@ export class Board {
     }
   }
 
-  private advanceNode(node: BoardNodule, pool: DamagePool, inboundPort: string, direction: Direction, visited: StackSet<string>): PoolPath | 'Oopsie' {
-    visited.push(node.key);
+  private advanceNode(node: BoardNodule, pool: DamagePool, inboundPort: string, direction: Direction): PoolPath | 'Oopsie' {
+    const assignments = new Map<string, Junction>();
+    const damagedNodeKeys: string[] = [node.key];
+    const entryPort = pool.portsByDamagedNode(node.key).filter((pp) => pp.damagedDirection = OppositeDirections[direction])[0]!
 
     console.info(`Advancing node`)
 
     const adj = this.neighbors(node)
       .filter((n) => pool.portsByDamagedNode(n.node.key) || pool.portsByFixedNode(n.node.key))
-      .filter((n) => !visited.has(n.node.key))
       .sort((a, b) => a.node.possibleJunctions.length - b.node.possibleJunctions.length);
 
     for (const { direction: nextDir, node: nextNode } of adj) {
-      if (pool.ports.has(nextNode.key)) {
+      if (pool.portsByDamagedNode(nextNode.key).length > 0) {
         console.info(`\tfound a port for ${nextNode.key}`)
-
-        if (Math.abs(pool.ports.indexOf(inboundPort) - pool.ports.indexOf(nextNode.key)) % 2 === 1)
-          return first(junctionConnections[nextNode?.kind as Junction]
-            .filter((j) => j != OppositeDirections[nextDir]))!;
       }
       else {
         console.info(`\tSwitching direction for ${node.key} => ${nextNode.key}; ${direction} => ${nextDir}`)
 
         const oppositeDir = first(junctionConnections[nextNode?.possibleJunctions[0]]
           .filter((j) => j != OppositeDirections[nextDir]))!;
-        return this.advanceNode(nextNode, pool, inboundPort, oppositeDir, visited);
+        return this.advanceNode(nextNode, pool, inboundPort, oppositeDir);
       }
     }
 
     return 'Oopsie';
-    // return OppositeDirections[direction];
   }
 
   print() {
