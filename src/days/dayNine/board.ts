@@ -168,6 +168,7 @@ export class Board {
   private advanceNode(node: BoardNodule, pool: DamagePool, inboundPort: string, direction: Direction, visited: StackSet<string>): Direction {
     visited.push(node.key);
 
+    console.info(`Advancing node`)
     // find the nieghbor with least possibleJunctions
 
     const adj = this.neighbors(node)
@@ -175,14 +176,20 @@ export class Board {
       .filter((n) => !visited.has(n.node.key))
       .sort((a, b) => a.node.possibleJunctions.length - b.node.possibleJunctions.length);
 
+    console.info(`\tfound ${adj.length} candidates`)
+
     for (const { direction: nextDir, node: nextNode } of adj) {
       if (pool.ports.has(nextNode.key)) {
+        console.info(`\tfound a port for ${nextNode.key}`)
+
         if (Math.abs(pool.ports.indexOf(inboundPort) - pool.ports.indexOf(nextNode.key)) % 2 === 1)
           return first(junctionConnections[nextNode?.kind as Junction]
             .filter((j) => j != OppositeDirections[nextDir]))!;
       }
       else {
-        const oppositeDir = first(junctionConnections[nextNode?.kind as Junction]
+        console.info(`\tSwitching direction for ${node.key} => ${nextNode.key}; ${direction} => ${nextDir}`)
+
+        const oppositeDir = first(junctionConnections[nextNode?.possibleJunctions[0]]
           .filter((j) => j != OppositeDirections[nextDir]))!;
         return this.advanceNode(nextNode, pool, inboundPort, oppositeDir, visited);
       }
