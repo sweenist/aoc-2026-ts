@@ -1,0 +1,52 @@
+import type { Point } from '../../types.ts';
+import {
+  pointKey,
+  nodeCosts,
+  allowedNeighborKinds
+} from './index.ts';
+import type {
+  BoardPath,
+  Direction,
+  Junction,
+} from './index.ts';
+
+export class BoardNodule {
+  constructor(kind: BoardPath, x: number, y: number) {
+    this.kind = kind;
+    this.x = x;
+    this.y = y;
+    this.possibleJunctions = this.isDamaged ? ['F', 'J', '7', 'L', '-', '|'] : [];
+  }
+
+  x: number;
+  y: number;
+  kind: BoardPath;
+  possibleJunctions: Junction[];
+
+  get point(): Point {
+    return { x: this.x, y: this.y };
+  }
+
+  get key(): string {
+    return pointKey(this.point);
+  }
+
+  get isObstruction(): boolean {
+    return this.kind === '#';
+  }
+
+  get isDamaged(): boolean {
+    return this.kind === '.';
+  }
+
+  cost(): number {
+    const multiplier = 1 + this.y + (this.x * 1000);
+    const nodeCost = nodeCosts[this.kind as Junction] ?? 0;
+
+    return nodeCost * multiplier;
+  }
+
+  possibleNeighbors(direction: Direction): BoardPath[] {
+    return this.isDamaged ? [] : allowedNeighborKinds[this.kind]?.[direction] ?? [];
+  }
+}
