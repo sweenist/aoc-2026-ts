@@ -17,6 +17,12 @@ export class DayNine extends AbstractDay {
   }
 
   override partTwo(example: Example): Answer {
+    const lines = this.readFile<string[]>(9, example);
+
+    const board = new Board(lines);
+    board.assignCorners();
+    board.repairAllNodes();
+
     return 0;
   }
 }

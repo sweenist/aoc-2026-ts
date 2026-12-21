@@ -130,11 +130,13 @@ export class Board {
     //prefill visited with obstacles that cannot be visited so math is easier
     const visited = new StackSet<string>(Array.from(this.nodes.values()).filter((n) => n.isObstruction).map((n) => n.key));
     visited.push(firstNode.key);
+    console.info(`starting with node ${firstNode.key}`);
 
     while (true) {
       const previousLocation: Point = { x: currentLocation.x, y: currentLocation.y };
       currentLocation = shiftPoint(currentLocation, DIRECTION_OFFSETS[direction]);
       let nextNode = this.nodeAt(currentLocation)!;
+      console.info(`Visiting node ${nextNode.key}: ${nextNode.kind}`)
 
       if (visited.has(nextNode.key)) {
         if (visited.size === expectedTravelledCount)

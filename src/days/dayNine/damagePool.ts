@@ -34,7 +34,8 @@ export class DamagePool {
 
   static getPoolsAndPorts(damaged: BoardNodule, board: Board, pool: Set<string>, ports: StackSet<string>) {
     for (const { direction, node } of board.neighbors(damaged)) {
-      if (!node.isDamaged
+      console.info(`\tbuilding pool: ${direction}, ${node.key}: ${node.kind}`);
+      if (!node.isDamaged && !node.isObstruction
         && junctionConnections[node.kind as Junction].includes(OppositeDirections[direction])) {
         if (!ports.has(node.key))
           ports.push(node.key);
