@@ -141,7 +141,7 @@ export class Board {
           break;
         else {
           console.info("need to backtrack");
-          //implement backtracking
+          visited.rollback(checkpoints.pop()!);
         }
       }
 
@@ -150,9 +150,9 @@ export class Board {
         if (!pool) {
           pool = DamagePool.buildDamagePool(nextNode, this);
           pool.setPortOfCall(pointKey(previousLocation));
-          checkpoints.push(nextNode.key);
           this.pools.push(pool);
         }
+        checkpoints.push(nextNode.key);
         direction = this.advanceNode(nextNode, pool, pointKey(previousLocation), direction, visited);
       }
       else {
@@ -174,11 +174,20 @@ export class Board {
       .sort((a, b) => a.node.possibleJunctions.length - b.node.possibleJunctions.length);
 
     for (const { direction: nextDir, node: nextNode } of adj) {
-
+      if (pool.ports.has(nextNode.key)) {
+        if (Math.abs(pool.ports.indexOf(inboundPort) - pool.ports.indexOf(nextNode.key)) % 2 === 1)
+          return first(junctionConnections[nextNode?.kind as Junction]
+            .filter((j) => j != OppositeDirections[nextDir]))!;
+      }
+      else {
+        const oppositeDir = first(junctionConnections[nextNode?.kind as Junction]
+          .filter((j) => j != OppositeDirections[nextDir]))!;
+        return this.advanceNode(nextNode, pool, inboundPort, oppositeDir, visited);
+      }
     }
 
-    //not correct, return recurse
-    return OppositeDirections[direction];
+    throw new Error(`Should not have escaped advancing damaged node`);
+    // return OppositeDirections[direction];
   }
 
   print() {
