@@ -165,7 +165,19 @@ export class Board {
 
   private advanceNode(node: BoardNodule, pool: DamagePool, inboundPort: string, direction: Direction, visited: StackSet<string>): Direction {
     visited.push(node.key);
-    const adj = this.neighbors(node).filter((n) => pool.pool.has(n.node.key) || pool.ports.has(n.node.key));
+
+    // find the nieghbor with least possibleJunctions
+
+    const adj = this.neighbors(node)
+      .filter((n) => pool.pool.has(n.node.key) || pool.ports.has(n.node.key))
+      .filter((n) => !visited.has(n.node.key))
+      .sort((a, b) => a.node.possibleJunctions.length - b.node.possibleJunctions.length);
+
+    for (const { direction: nextDir, node: nextNode } of adj) {
+
+    }
+
+    //not correct, return recurse
     return OppositeDirections[direction];
   }
 

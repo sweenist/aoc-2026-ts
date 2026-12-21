@@ -1,10 +1,11 @@
+import { StackSet } from '../../extensions/array-extensions.ts';
 import { Board } from './board.ts';
 import { BoardNodule } from './boardNodule.ts';
 import { junctionConnections, OppositeDirections } from './types.ts';
 import type { Junction } from './types.ts';
 
 export class DamagePool {
-  constructor(pool: Set<string>, ports: Set<string>) {
+  constructor(pool: Set<string>, ports: StackSet<string>) {
     this.pool = pool;
     this.ports = ports;
     this.id = Array.from(pool).join(' ');
@@ -13,7 +14,7 @@ export class DamagePool {
 
   id: string;
   pool: Set<string>;
-  ports: Set<string>;
+  ports: StackSet<string>;
   portCount: number;
   portOfCall: string = '';
   lastVisitedPort: string = '';
@@ -21,7 +22,7 @@ export class DamagePool {
 
   static buildDamagePool(damaged: BoardNodule, board: Board): DamagePool {
     const pool = new Set<string>(damaged.key);
-    const ports = new Set<string>();
+    const ports = new StackSet<string>();
 
     this.getPoolsAndPorts(damaged, board, pool, ports);
     for (const port of ports) {
@@ -31,12 +32,12 @@ export class DamagePool {
     return new DamagePool(pool, ports);
   }
 
-  static getPoolsAndPorts(damaged: BoardNodule, board: Board, pool: Set<string>, ports: Set<string>) {
+  static getPoolsAndPorts(damaged: BoardNodule, board: Board, pool: Set<string>, ports: StackSet<string>) {
     for (const { direction, node } of board.neighbors(damaged)) {
       if (!node.isDamaged
         && junctionConnections[node.kind as Junction].includes(OppositeDirections[direction])) {
         if (!ports.has(node.key))
-          ports.add(node.key);
+          ports.push(node.key);
       }
       else if (node.isDamaged && !pool.has(node.key)) {
         pool.add(node.key);

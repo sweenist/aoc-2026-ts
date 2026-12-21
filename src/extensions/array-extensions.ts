@@ -25,7 +25,7 @@ Array.prototype.getDimensions = function (this: any[], offset: number = 0): Poin
   return { x: this[0].length + offset, y: this.length + offset };
 }
 
-export class StackSet<T> {
+export class StackSet<T> implements Iterable<T> {
   private items: T[] = [];
   private seen = new Set<T>();
 
@@ -66,6 +66,12 @@ export class StackSet<T> {
   indexOf(item: T) {
     return this.items.indexOf(item);
   }
+
+  *[Symbol.iterator](): Iterator<T> {
+    for (let curr of this.items)
+      yield curr;
+  }
+
 
   rollback(item: T) {
     const index = this.items.indexOf(item);
