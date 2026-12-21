@@ -29,6 +29,13 @@ export class StackSet<T> {
   private items: T[] = [];
   private seen = new Set<T>();
 
+  constructor(items?: T | T[]) {
+    if (items) {
+      this.items = Array.isArray(items) ? items : [items];
+      this.seen = new Set(this.items);
+    }
+  }
+
   push(item: T): boolean {
     if (this.seen.has(item))
       return false;
@@ -50,6 +57,14 @@ export class StackSet<T> {
 
   has(item: T): boolean {
     return this.seen.has(item);
+  }
+
+  get size(): number {
+    return this.items.length;
+  }
+
+  indexOf(item: T) {
+    return this.items.indexOf(item);
   }
 
   rollback(item: T) {

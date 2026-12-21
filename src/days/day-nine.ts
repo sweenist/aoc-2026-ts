@@ -9,6 +9,11 @@ type BoardPath = '#' | 'F' | 'J' | '7' | 'L' | '-' | '|' | '.';
 type Junction = 'F' | 'J' | '7' | 'L' | '-' | '|';
 type Direction = 'UP' | 'RIGHT' | 'DOWN' | 'LEFT';
 
+interface PathOutput {
+  kind: Junction,
+  outgoing: Direction
+};
+
 const DIRECTION_OFFSETS: Record<Direction, Point> = {
   UP: { x: 0, y: -1 },
   RIGHT: { x: 1, y: 0 },
@@ -247,13 +252,14 @@ class Board {
     const firstNode = this.nodeAt(currentLocation)!;
     let direction: Direction = junctionConnections[firstNode.kind as Junction][0];
     //prefill visited with obstacles that cannot be visited so math is easier
-    const visited = new Set<string>(Array.from(this.nodes.values()).filter((n) => n.isObstruction).map((n) => n.key));
-    visited.add(firstNode.key);
+    const visited = new StackSet<string>(Array.from(this.nodes.values()).filter((n) => n.isObstruction).map((n) => n.key));
+    visited.push(firstNode.key);
 
     while (true) {
       const previousLocation: Point = { x: currentLocation.x, y: currentLocation.y }
       currentLocation = shiftPoint(currentLocation, DIRECTION_OFFSETS[direction])
       let nextNode = this.nodeAt(currentLocation)!;
+
       if (visited.has(nextNode.key)) {
         if (visited.size === expectedTravelledCount)
           break;
@@ -271,13 +277,19 @@ class Board {
           checkpoints.push(nextNode.key);
           this.pools.push(pool);
         }
+        direction = this.advanceNode(nextNode, pool, pointKey(previousLocation), direction, visited)
       }
       else {
         direction = first(junctionConnections[nextNode?.kind as Junction]
           .filter((j) => j != OppositeDirections[direction]))!;
-        visited.add(nextNode.key);
+        visited.push(nextNode.key);
       }
     }
+  }
+
+  private advanceNode(node: BoardNodule, pool: DamagePool, inboundPort: string, direction: Direction, visited: StackSet<string>): Direction {
+    visited.push(node);
+    const adj = this.neighbors(node).filter((n) => pool.pool.has(n.node.key) || pool.ports.has(n.node.key));
 
   }
 
