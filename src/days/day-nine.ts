@@ -1,8 +1,9 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example, Point } from '../types.ts';
-import { difference, sum } from 'es-toolkit';
-import { log, shiftPoint } from '../utils.ts';
+import { sum } from 'es-toolkit';
+import { shiftPoint } from '../utils.ts';
 import { first } from 'es-toolkit/compat';
+import { StackSet } from '../extensions/array-extensions.ts';
 
 type BoardPath = '#' | 'F' | 'J' | '7' | 'L' | '-' | '|' | '.';
 type Junction = 'F' | 'J' | '7' | 'L' | '-' | '|';
@@ -240,11 +241,12 @@ class Board {
 
   private completeNodeTraces() {
     let currentLocation = { x: 0, y: 0 };
-    let previousPoolId = '';
+    let checkpoints = new StackSet<string>();
 
+    const expectedTravelledCount = this.height * this.width;
     const firstNode = this.nodeAt(currentLocation)!;
     let direction: Direction = junctionConnections[firstNode.kind as Junction][0];
-    //prefill visited with obstacles that cannot be visited
+    //prefill visited with obstacles that cannot be visited so math is easier
     const visited = new Set<string>(Array.from(this.nodes.values()).filter((n) => n.isObstruction).map((n) => n.key));
     visited.add(firstNode.key);
 
@@ -252,32 +254,29 @@ class Board {
       const previousLocation: Point = { x: currentLocation.x, y: currentLocation.y }
       currentLocation = shiftPoint(currentLocation, DIRECTION_OFFSETS[direction])
       let nextNode = this.nodeAt(currentLocation)!;
-      if (visited.has(nextNode.key))
-        break;
-
+      if (visited.has(nextNode.key)) {
+        if (visited.size === expectedTravelledCount)
+          break;
+        else {
+          console.info("need to backtrack");
+          //implement backtracking
+        }
+      }
 
       if (nextNode.isDamaged) {
-        // go into some sort of Minimum RemainingValues with Backtracking or collect nodes to fix after potential path found
         let pool = this.pools.find((p) => p.hasNode(nextNode.key));
         if (!pool) {
           pool = DamagePool.buildDamagePool(nextNode, this);
           pool.setPortOfCall(pointKey(previousLocation));
+          checkpoints.push(nextNode.key);
           this.pools.push(pool);
         }
-        previousPoolId = pool.id;
-
       }
       else {
         direction = first(junctionConnections[nextNode?.kind as Junction]
           .filter((j) => j != OppositeDirections[direction]))!;
         visited.add(nextNode.key);
       }
-    }
-
-    const expectedTravelled = this.height * this.width;
-    if (expectedTravelled != visited.size) {
-      log.error(`Travelled ${visited.size} nodes. Expected ${expectedTravelled}`);
-      throw new Error(`not all nodes visited`);
     }
 
   }
@@ -348,7 +347,7 @@ class DamagePool {
   }
 
   hasNode(nodeKey: string): boolean {
-    return this.id.indexOf(nodeKey) > -1;
+    return this.id.indexOf(nodeKey) !== -1;
   }
 
   setPortOfCall(key: string) {
@@ -357,20 +356,6 @@ class DamagePool {
     this.visitedPorts.add(this.portOfCall);
     if (!this.ports.has(key))
       throw new Error(`Expected ${key} to be in ${Array.from(this.ports).join(', ')}`);
-  }
-
-  getUnvisitedPort(): { key: string, direction: Direction } {
-    const ports = (difference(Array.from(this.visitedPorts), Array.from(this.ports))).map((p) => keyToPoint(p));
-    //determine an eligible port 
-  }
-
-  returnedToPool(key: string): boolean {
-    const hasReturned = this.ports.has(key);
-    if (hasReturned) {
-      this.lastVisitedPort = key;
-      //maybe do other stuff
-    }
-    return hasReturned;
   }
 }
 
