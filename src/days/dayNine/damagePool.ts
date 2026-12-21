@@ -1,7 +1,7 @@
 import { StackSet } from '../../extensions/array-extensions.ts';
 import { Board } from './board.ts';
 import { BoardNodule } from './boardNodule.ts';
-import { junctionConnections, OppositeDirections } from './types.ts';
+import { JunctionConnections, OppositeDirections } from './types.ts';
 import type { PoolPort, Junction } from './types.ts';
 
 export class DamagePool {
@@ -44,7 +44,7 @@ export class DamagePool {
         if (
           !neighbor.isDamaged
           && !neighbor.isObstruction
-          && junctionConnections[neighbor.kind as Junction].includes(OppositeDirections[direction])) {
+          && JunctionConnections[neighbor.kind as Junction].includes(OppositeDirections[direction])) {
           const fixedDirection = OppositeDirections[direction];
           ports.push({
             id: [node.key, direction, neighbor.key, fixedDirection].join('|'),

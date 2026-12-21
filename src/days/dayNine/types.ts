@@ -79,7 +79,7 @@ export const allowedNeighborKinds: Partial<Record<BoardPath, Record<Direction, B
   }
 };
 
-export const junctionConnections: Record<Junction, Direction[]> = {
+export const JunctionConnections: Record<Junction, Direction[]> = {
   F: ['RIGHT', 'DOWN'],
   J: ['UP', 'LEFT'],
   '7': ['DOWN', 'LEFT'],
