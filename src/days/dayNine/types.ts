@@ -4,6 +4,13 @@ export type BoardPath = '#' | 'F' | 'J' | '7' | 'L' | '-' | '|' | '.';
 export type Junction = 'F' | 'J' | '7' | 'L' | '-' | '|';
 export type Direction = 'UP' | 'RIGHT' | 'DOWN' | 'LEFT';
 
+export interface PoolPath {
+  entryPortId: string;
+  exitPortId: string;
+  damagedNodeKeys: string[];
+  assignments: Map<string, Junction>;
+}
+
 export const DIRECTION_OFFSETS: Record<Direction, Point> = {
   UP: { x: 0, y: -1 },
   RIGHT: { x: 1, y: 0 },

@@ -15,7 +15,8 @@ import {
 import type {
   BoardPath,
   Direction,
-  Junction
+  Junction,
+  PoolPath
 } from './index.ts';
 
 export class Board {
@@ -151,7 +152,6 @@ export class Board {
         let pool = this.pools.find((p) => p.hasNode(nextNode.key));
         if (!pool) {
           pool = DamagePool.buildDamagePool(nextNode, this);
-          pool.setPortOfCall(pointKey(previousLocation));
           this.pools.push(pool);
         }
         checkpoints.push(nextNode.key);
@@ -165,18 +165,15 @@ export class Board {
     }
   }
 
-  private advanceNode(node: BoardNodule, pool: DamagePool, inboundPort: string, direction: Direction, visited: StackSet<string>): Direction {
+  private advanceNode(node: BoardNodule, pool: DamagePool, inboundPort: string, direction: Direction, visited: StackSet<string>): PoolPath | 'Oopsie' {
     visited.push(node.key);
 
     console.info(`Advancing node`)
-    // find the nieghbor with least possibleJunctions
 
     const adj = this.neighbors(node)
       .filter((n) => pool.pool.has(n.node.key) || pool.ports.has(n.node.key))
       .filter((n) => !visited.has(n.node.key))
       .sort((a, b) => a.node.possibleJunctions.length - b.node.possibleJunctions.length);
-
-    console.info(`\tfound ${adj.length} candidates`)
 
     for (const { direction: nextDir, node: nextNode } of adj) {
       if (pool.ports.has(nextNode.key)) {
@@ -195,7 +192,7 @@ export class Board {
       }
     }
 
-    throw new Error(`Should not have escaped advancing damaged node`);
+    return 'Oopsie';
     // return OppositeDirections[direction];
   }
 
