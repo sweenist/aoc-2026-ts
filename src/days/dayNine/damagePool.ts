@@ -2,23 +2,7 @@ import { StackSet } from '../../extensions/array-extensions.ts';
 import { Board } from './board.ts';
 import { BoardNodule } from './boardNodule.ts';
 import { junctionConnections, OppositeDirections } from './types.ts';
-import type { Direction, Junction } from './types.ts';
-
-interface PoolPort {
-  id: string;
-  poolId: string;
-  damagedNodeKey: string;
-  damagedDirection: Direction;
-  fixedNodeKey: string;
-  fixedDirection: Direction;
-}
-
-interface PoolPath {
-  entryPortId: string;
-  exitPortId: string;
-  damagedNodeKeys: string[];
-  assignments: Map<string, Junction>;
-}
+import type { PoolPort, Junction } from './types.ts';
 
 export class DamagePool {
   constructor(pool: Set<BoardNodule>, board: Board) {
@@ -75,8 +59,8 @@ export class DamagePool {
     return ports;
   }
 
-  hasNode(nodeKey: string): boolean {
-    return this.pool.has(nodeKey);
+  portById(key: string): PoolPort {
+    return this.ports.find((pp) => pp.id === key)!;
   }
 
   portsByDamagedNode(key: string): PoolPort[] {

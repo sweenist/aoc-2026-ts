@@ -4,6 +4,15 @@ export type BoardPath = '#' | 'F' | 'J' | '7' | 'L' | '-' | '|' | '.';
 export type Junction = 'F' | 'J' | '7' | 'L' | '-' | '|';
 export type Direction = 'UP' | 'RIGHT' | 'DOWN' | 'LEFT';
 
+export interface PoolPort {
+  id: string;
+  poolId: string;
+  damagedNodeKey: string;
+  damagedDirection: Direction;
+  fixedNodeKey: string;
+  fixedDirection: Direction;
+}
+
 export interface PoolPath {
   entryPortId: string;
   exitPortId: string;

@@ -125,13 +125,12 @@ export class Board {
     let currentLocation = { x: 0, y: 0 };
     let checkpoints = new StackSet<string>();
 
-    const expectedTravelledCount = this.height * this.width;
+    const expectedTravelledCount = (this.height * this.width) - Array.from(this.nodes.values()).filter((n) => n.isObstruction).map((n) => n.key).length;
     const firstNode = this.nodeAt(currentLocation)!;
     let direction: Direction = junctionConnections[firstNode.kind as Junction][0];
-    //prefill visited with obstacles that cannot be visited so math is easier
-    const visited = new StackSet<string>(Array.from(this.nodes.values()).filter((n) => n.isObstruction).map((n) => n.key));
+
+    const visited = new StackSet<string>();
     visited.push(firstNode.key);
-    console.info(`starting with node ${firstNode.key}`);
 
     while (true) {
       const previousLocation: Point = { x: currentLocation.x, y: currentLocation.y };
@@ -149,13 +148,21 @@ export class Board {
       }
 
       if (nextNode.isDamaged) {
-        let pool = this.pools.find((p) => p.hasNode(nextNode.key));
+        let pool = this.pools.find((p) => p.pool.has(nextNode.key));
         if (!pool) {
           pool = DamagePool.buildDamagePool(nextNode, this);
           this.pools.push(pool);
         }
         checkpoints.push(nextNode.key);
-        direction = this.advanceNode(nextNode, pool, pointKey(previousLocation), direction, visited);
+        //Fix this. On failure rollback to checkpoint
+
+        const poolPath = this.advanceNode(nextNode, pool, pointKey(previousLocation), direction, visited);
+        if (poolPath === 'Oopsie')
+          console.info(`TODO: Rollback`)
+        else {
+          //get the opposite direction of the exit node
+          direction = OppositeDirections[]
+        }
       }
       else {
         direction = first(junctionConnections[nextNode?.kind as Junction]
@@ -171,7 +178,7 @@ export class Board {
     console.info(`Advancing node`)
 
     const adj = this.neighbors(node)
-      .filter((n) => pool.pool.has(n.node.key) || pool.ports.has(n.node.key))
+      .filter((n) => pool.portsByDamagedNode(n.node.key) || pool.portsByFixedNode(n.node.key))
       .filter((n) => !visited.has(n.node.key))
       .sort((a, b) => a.node.possibleJunctions.length - b.node.possibleJunctions.length);
 
