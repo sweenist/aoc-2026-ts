@@ -10,7 +10,8 @@ import {
   DIRECTION_OFFSETS,
   OppositeDirections,
   JunctionConnections,
-  intersectPaths
+  intersectPaths,
+  keyToPoint
 } from './index.ts';
 import type {
   BoardPath,
@@ -149,7 +150,8 @@ export class Board {
       }
 
       if (nextNode.isDamaged) {
-        let pool = this.pools.find((p) => p.pool.has(nextNode.key));
+        let pool = this.pools.find((p) => p.nodes.has(nextNode));
+        console.info(`Pool: ${pool?.id}`);
         if (!pool) {
           pool = DamagePool.buildDamagePool(nextNode, this);
           this.pools.push(pool);
@@ -161,8 +163,14 @@ export class Board {
         if (!poolPath)
           console.info(`TODO: Rollback`)
         else {
-          //get the opposite direction of the exit node
-          outboundDir = pool.portById(poolPath.exitPortId).damagedDirection;
+          const port = pool.portById(poolPath.exitPortId)
+          nextNode = this.nodeAt(keyToPoint(port.fixedNodeKey))!;
+          for (const visit of poolPath.damagedNodeKeys)
+            visited.push(visit);
+          visited.push(nextNode.key);
+          currentLocation = nextNode.point;
+          outboundDir = JunctionConnections[nextNode.kind as Junction].find((d) => d !== pool.portById(poolPath.exitPortId).fixedDirection)!
+
         }
       }
       else {
@@ -178,7 +186,7 @@ export class Board {
     const damagedNodeKeys: string[] = [node.key];
     const entryPort = intersection(pool.portsByDamagedNode(node.key), pool.portsByFixedNode(inboundPort))[0]!
 
-    console.info(`Advancing node: ${node.key}, -> ${inboundDir}`);
+    console.info(`Advancing node: ${node.key}, -> ${inboundDir} from ${entryPort.id}`);
 
     for (const junction of node.possibleJunctions) {
       const outboundDir = JunctionConnections[junction].find((d) => d !== OppositeDirections[inboundDir])!
@@ -207,21 +215,26 @@ export class Board {
       const outboundDir = JunctionConnections[junction].find((d) => d !== OppositeDirections[inboundDir])!
       const nextNode = this.nodeAt(shiftPoint(node.point, DIRECTION_OFFSETS[outboundDir]))!;
       if (damagedNodeKeys.includes(nextNode.key)) {
-        return undefined;
+        continue;
       }
+      console.info(`\tAdvancing path: ${inboundDir}: ${node.key} -> ${junction} -> ${outboundDir}: ${nextNode.key}`);
+
       assignments.set(node.key, junction);
       damagedNodeKeys.push(nextNode.key);
 
       const portCandidate = pool.portsByFixedNode(nextNode.key).find((p) => p.fixedDirection === OppositeDirections[outboundDir]);
-      if (portCandidate)
+      if (portCandidate) {
+        console.info(`\tFound Port candidate ${portCandidate.id}`)
         return portCandidate;
-
+      }
       const pathReturn = this.advancePoolPath(nextNode, pool, outboundDir, assignments, damagedNodeKeys);
       if (!pathReturn) {
         assignments.delete(node.key);
         damagedNodeKeys.pop();
+        console.info(`\t\tREVERTING ${node.key} ${junction} -> ${nextNode.key}`);
         continue;
       }
+      return pathReturn;
     }
     assignments.delete(node.key);
     damagedNodeKeys.pop();

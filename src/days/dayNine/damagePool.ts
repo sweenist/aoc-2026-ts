@@ -28,9 +28,9 @@ export class DamagePool {
   }
 
   static buildPool(damaged: BoardNodule, board: Board, pool: Set<BoardNodule>) {
-    for (const { direction, node } of board.neighbors(damaged)) {
-      console.info(`\tbuilding pool: ${direction}, ${node.key}: ${node.kind}`);
+    for (const { direction: _, node } of board.neighbors(damaged)) {
       if (node.isDamaged && !pool.has(node)) {
+        // console.info(`\tbuilding pool: ${direction}, ${node.key}: ${node.kind}`);
         pool.add(node);
         this.buildPool(node, board, pool);
       }
@@ -46,6 +46,9 @@ export class DamagePool {
           && !neighbor.isObstruction
           && JunctionConnections[neighbor.kind as Junction].includes(OppositeDirections[direction])) {
           const fixedDirection = OppositeDirections[direction];
+          // console.info(`Building port: from ${node.key} to ${neighbor.key} path: ${neighbor.kind}`);
+          // console.info(`\tdamaged direction: ${direction}; fixed direction ${fixedDirection}`)
+
           ports.push({
             id: [node.key, direction, neighbor.key, fixedDirection].join('|'),
             poolId: this.id,
