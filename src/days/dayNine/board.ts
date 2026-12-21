@@ -2,7 +2,7 @@ import { intersection, sum } from 'es-toolkit';
 import { first } from 'es-toolkit/compat';
 import { StackSet } from '../../extensions/array-extensions.ts';
 import type { Point } from '../../types.ts';
-import { shiftPoint } from '../../utils.ts';
+import { log, shiftPoint } from '../../utils.ts';
 import {
   BoardNodule,
   pointKey,
@@ -20,6 +20,12 @@ import type {
   PoolPath,
   PoolPort
 } from './index.ts';
+
+interface CheckPoint {
+  key: string;
+  pool: string;
+  direction: Direction
+};
 
 export class Board {
   constructor(input: string[]) {
@@ -125,7 +131,7 @@ export class Board {
 
   private completeNodeTraces() {
     let currentLocation = { x: 0, y: 0 };
-    let checkpoints = new StackSet<string>();
+    let checkpoints = new StackSet<CheckPoint>();
 
     const expectedTravelledCount = (this.height * this.width) - Array.from(this.nodes.values()).filter((n) => n.isObstruction).map((n) => n.key).length;
     const firstNode = this.nodeAt(currentLocation)!;
@@ -135,7 +141,7 @@ export class Board {
     visited.push(firstNode.key);
 
     while (true) {
-      const previousLocation: Point = { x: currentLocation.x, y: currentLocation.y };
+      let previousLocation: Point = { x: currentLocation.x, y: currentLocation.y };
       currentLocation = shiftPoint(currentLocation, DIRECTION_OFFSETS[outboundDir]);
       let nextNode = this.nodeAt(currentLocation)!;
       console.info(`Visiting node ${nextNode.key}: ${nextNode.kind}`)
@@ -144,20 +150,23 @@ export class Board {
         if (visited.size === expectedTravelledCount)
           break;
         else {
-          console.info("need to backtrack");
-          visited.rollback(checkpoints.pop()!);
+          log.warn("Backtracking");
+          const saveState = checkpoints.pop()!;
+          visited.rollback(saveState.key);
+          nextNode = this.nodeAt(keyToPoint(saveState.key))!;
+          currentLocation = nextNode.point;
+          outboundDir = saveState.direction;
+          previousLocation = shiftPoint(currentLocation, DIRECTION_OFFSETS[OppositeDirections[outboundDir]]);
         }
       }
 
       if (nextNode.isDamaged) {
         let pool = this.pools.find((p) => p.nodes.has(nextNode));
-        console.info(`Pool: ${pool?.id}`);
         if (!pool) {
           pool = DamagePool.buildDamagePool(nextNode, this);
           this.pools.push(pool);
         }
-        checkpoints.push(nextNode.key);
-        //Fix this. On failure rollback to checkpoint
+        checkpoints.push({ key: nextNode.key, pool: pool.id, direction: outboundDir });
 
         const poolPath = this.advanceNode(nextNode, pool, pointKey(previousLocation), outboundDir);
         if (!poolPath)
@@ -170,7 +179,6 @@ export class Board {
           visited.push(nextNode.key);
           currentLocation = nextNode.point;
           outboundDir = JunctionConnections[nextNode.kind as Junction].find((d) => d !== pool.portById(poolPath.exitPortId).fixedDirection)!
-
         }
       }
       else {
@@ -185,7 +193,8 @@ export class Board {
     const assignments = new Map<string, Junction>();
     const damagedNodeKeys: string[] = [node.key];
     const entryPort = intersection(pool.portsByDamagedNode(node.key), pool.portsByFixedNode(inboundPort))[0]!
-
+    if (!entryPort)
+      log.warn(`No Entry port: ${node.key}, ${inboundPort}`)
     console.info(`Advancing node: ${node.key}, -> ${inboundDir} from ${entryPort.id}`);
 
     for (const junction of node.possibleJunctions) {
