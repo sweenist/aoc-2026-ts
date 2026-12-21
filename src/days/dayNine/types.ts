@@ -34,7 +34,7 @@ export const OppositeDirections: Record<Direction, Direction> = {
   DOWN: 'UP'
 }
 
-export const allowedNeighborKinds: Partial<Record<BoardPath, Record<Direction, BoardPath[]>>> = {
+export const AllowedNeighborKinds: Partial<Record<BoardPath, Record<Direction, BoardPath[]>>> = {
   F: {
     RIGHT: ['-', '7', 'J'],
     LEFT: ['|', '7', 'J'],
@@ -88,7 +88,7 @@ export const JunctionConnections: Record<Junction, Direction[]> = {
   '|': ['UP', 'DOWN']
 };
 
-export const nodeCosts: Record<Junction, number> = {
+export const NodeCosts: Record<Junction, number> = {
   '|': 2,
   '-': 3,
   'F': 5,

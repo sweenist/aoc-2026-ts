@@ -1,8 +1,8 @@
 import type { Point } from '../../types.ts';
 import {
   pointKey,
-  nodeCosts,
-  allowedNeighborKinds
+  NodeCosts,
+  AllowedNeighborKinds
 } from './index.ts';
 import type {
   BoardPath,
@@ -41,12 +41,12 @@ export class BoardNodule {
 
   cost(): number {
     const multiplier = 1 + this.y + (this.x * 1000);
-    const nodeCost = nodeCosts[this.kind as Junction] ?? 0;
+    const nodeCost = NodeCosts[this.kind as Junction] ?? 0;
 
     return nodeCost * multiplier;
   }
 
   possibleNeighbors(direction: Direction): BoardPath[] {
-    return this.isDamaged ? [] : allowedNeighborKinds[this.kind]?.[direction] ?? [];
+    return this.isDamaged ? [] : AllowedNeighborKinds[this.kind]?.[direction] ?? [];
   }
 }
