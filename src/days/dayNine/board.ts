@@ -7,7 +7,8 @@ import {
   DIRECTION_OFFSETS,
   OppositeDirections,
   JunctionConnections,
-  intersectPaths
+  intersectPaths,
+  keyToPoint
 } from './index.ts';
 import type {
   BoardPath,
@@ -86,6 +87,7 @@ export class Board {
   repairAllNodes() {
     this.repairDamagedNodes();
     this.completeNodeTraces();
+    this.print();
   }
 
   getBoardRepairTime(): number {
@@ -124,37 +126,63 @@ export class Board {
 
   private completeNodeTraces() {
     let currentLocation = { x: 0, y: 0 };
-    let checkpoints = new StackSet<CheckPoint>();
 
     const firstNode = this.nodeAt(currentLocation)!;
-    let nextNode = firstNode;
-    let outboundDir: Direction = JunctionConnections[firstNode.kind as Junction][0];
+    let outboundDir: Direction = 'DOWN'; // all 0,0 corners are F; no one cares otherwise
     console.info(`Start Node: ${firstNode.kind} at ${firstNode.key} in ${outboundDir} direction`);
     const visited = new StackSet<string>();
 
-    while (true) {
-      if (visited.has(nextNode.key))
-        if (nextNode.isDamaged) {
+    this.search(firstNode.key, outboundDir, visited);
+  }
 
-        }
-        else break;
-      visited.push(nextNode.key);
-      if (nextNode.isDamaged) {
-        // handle possibleJunctions, checkpoint, traverse
-        const junction = nextNode.tryJunction();
-        console.info(`Damaged Node: ${nextNode.kind} at ${nextNode.key} from ${outboundDir} direction useing junction ${junction}`);
-        checkpoints.push({ key: nextNode.key, junction });
-        outboundDir = JunctionConnections[junction].find((dir) => dir !== OppositeDirections[outboundDir])!;
-        nextNode = this.nodeAt(shiftPoint(nextNode.point, DIRECTION_OFFSETS[outboundDir]))!
-
-      }
-      else {
-        console.info(`Fixed Node: ${nextNode.kind} at ${nextNode.key} from ${outboundDir} direction`);
-        outboundDir = JunctionConnections[nextNode.kind as Junction].find((dir) => dir !== OppositeDirections[outboundDir])!;
-        nextNode = this.nodeAt(shiftPoint(nextNode.point, DIRECTION_OFFSETS[outboundDir]))!
-      }
+  isCompletedCicuit(node: BoardNodule, incoming: Direction, visited: StackSet<string>) {
+    if (node.x === 0 && node.y === 0 && ['RIGHT', 'LEFT'].includes(incoming)) {
+      const validNodeCount = this.width * this.height - Array.from(this.nodes.values()).filter((n) => n.isObstruction).length;
+      return visited.size === validNodeCount;
     }
-    log.warn(`revisited ${nextNode.key}`);
+  }
+
+  private search(nodeKey: string, incoming: Direction, visited: StackSet<string>): boolean {
+    const node = this.nodeAt(keyToPoint(nodeKey))!;
+
+    const candidates: Junction[] = node.isDamaged
+      ? node.possibleJunctions
+      : [node.kind as Junction];
+
+    for (const junction of candidates) {
+      const connections = JunctionConnections[junction];
+
+      if (!connections.includes(OppositeDirections[incoming])) {
+        console.info(`Really couldn't find opposite ${incoming} in ${connections.join(',')}`)
+        continue;
+      }
+
+      const outbound = connections.find((d) => d !== OppositeDirections[incoming])!;
+
+      const neighbor = this.nodeAt(shiftPoint(node.point, DIRECTION_OFFSETS[outbound]))
+
+      if (!neighbor || neighbor.isObstruction) {
+        console.info(`Yeah, this shouldn't be`);
+        continue;
+      }
+
+      const damagedState = node.kind;
+      if (node.isDamaged)
+        node.kind = junction;
+
+      visited.push(nodeKey);
+
+      if (this.isCompletedCicuit(node, outbound, visited))
+        return true;
+
+      if (this.search(neighbor.key, outbound, visited))
+        return true;
+
+      visited.remove(nodeKey);
+      if (damagedState === '.')
+        node.kind = damagedState;
+    }
+    return false;
   }
 
   print() {

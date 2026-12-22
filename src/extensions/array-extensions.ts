@@ -63,6 +63,15 @@ export class StackSet<T> implements Iterable<T> {
     return this.items.length;
   }
 
+  remove(item: T) {
+    if (this.seen.delete(item)) {
+      const index = this.items.indexOf(item);
+      if (index !== -1) {
+        this.items.splice(index, 1);
+      }
+    }
+  }
+
   indexOf(item: T) {
     return this.items.indexOf(item);
   }
