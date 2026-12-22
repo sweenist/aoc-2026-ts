@@ -1,12 +1,14 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example } from '../types.ts';
+import type {
+  Direction,
+  Junction
+} from './dayNine/index.ts';
 import {
   Board,
-  Direction,
-  DIRECTION_OFFSETS,
-  Junction,
   JunctionConnections,
   keyToPoint,
+  DIRECTION_OFFSETS,
   OppositeDirections
 } from './dayNine/index.ts';
 import { StackSet } from '../extensions/array-extensions.ts';
