@@ -15,12 +15,7 @@ import type {
   Direction,
   Junction
 } from './index.ts';
-import { log, shiftPoint } from '../../utils.ts';
-
-interface CheckPoint {
-  key: string;
-  junction: Junction;
-};
+import { shiftPoint } from '../../utils.ts';
 
 export class Board {
   constructor(input: string[]) {
@@ -132,7 +127,7 @@ export class Board {
     console.info(`Start Node: ${firstNode.kind} at ${firstNode.key} in ${outboundDir} direction`);
     const visited = new StackSet<string>();
 
-    this.search(firstNode.key, outboundDir, visited);
+    this.search(firstNode.key, OppositeDirections[outboundDir], visited);
   }
 
   isCompletedCicuit(node: BoardNodule, incoming: Direction, visited: StackSet<string>) {
@@ -171,6 +166,7 @@ export class Board {
         node.kind = junction;
 
       visited.push(nodeKey);
+      console.info(`Working ${nodeKey} towards ${outbound} `)
 
       if (this.isCompletedCicuit(node, outbound, visited))
         return true;
