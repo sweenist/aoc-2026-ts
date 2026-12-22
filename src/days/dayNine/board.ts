@@ -7,27 +7,32 @@ import {
   DIRECTION_OFFSETS,
   OppositeDirections,
   JunctionConnections,
-  intersectPaths,
-  keyToPoint
+  intersectPaths
 } from './index.ts';
 import type {
   BoardPath,
   Direction,
   Junction
 } from './index.ts';
-import { log, shiftPoint } from '../../utils.ts';
 
 export class Board {
-  constructor(input: string[]) {
-    this.width = input[0].length;
-    this.height = input.length;
-    this.nodes = new Map<string, BoardNodule>();
+  constructor(input: string[] | Map<string, BoardNodule>, width?: number | undefined, height?: number | undefined) {
+    if (Array.isArray(input) && typeof input[0] === "string") {
+      this.width = input[0].length;
+      this.height = input.length;
+      this.nodes = new Map<string, BoardNodule>();
 
-    for (let y = 0; y < this.height; y++) {
-      for (let x = 0; x < this.width; x++) {
-        const point = { x, y };
-        this.nodes.set(pointKey(point), new BoardNodule(input[y][x] as BoardPath, x, y));
+      for (let y = 0; y < this.height; y++) {
+        for (let x = 0; x < this.width; x++) {
+          const point = { x, y };
+          this.nodes.set(pointKey(point), new BoardNodule(input[y][x] as BoardPath, x, y));
+        }
       }
+    }
+    else {
+      this.width = width ?? 0;
+      this.height = height ?? 0;
+      this.nodes = input as Map<string, BoardNodule>;
     }
   }
 
@@ -41,6 +46,11 @@ export class Board {
 
   get yBound(): number {
     return this.height - 1;
+  }
+
+  copy() {
+    const copiedNodes = new Map(Array.from(this.nodes, ([key, value]) => [key, value.copy()]));
+    return new Board(copiedNodes, this.width, this.height);
   }
 
   nodeAt(point: Point): BoardNodule | undefined {
@@ -78,13 +88,6 @@ export class Board {
       passes = this.attemptNodeRepair();
     }
   }
-
-  repairAllNodes() {
-    this.repairDamagedNodes();
-    this.completeNodeTraces();
-    this.print();
-  }
-
   getBoardRepairTime(): number {
     return sum(Array.from(this.nodes.values())
       .filter((n) => !n.isObstruction && !n.isDamaged)
@@ -119,74 +122,12 @@ export class Board {
     return repairedNodeCount;
   }
 
-  private completeNodeTraces() {
-    let currentLocation = { x: 0, y: 0 };
 
-    const firstNode = this.nodeAt(currentLocation)!;
-    let outboundDir: Direction = 'DOWN'; // all 0,0 corners are F; no one cares otherwise
-    console.info(`Start Node: ${firstNode.kind} at ${firstNode.key} in ${outboundDir} direction`);
-    const visited = new StackSet<string>();
-
-    this.search(firstNode.key, OppositeDirections[outboundDir], visited);
-  }
 
   isCompletedCircuit(node: BoardNodule, incoming: Direction, visited: StackSet<string>): boolean {
     if (node.x === 0 && node.y === 0 && ['RIGHT', 'LEFT'].includes(incoming)) {
       const validNodeCount = this.width * this.height - Array.from(this.nodes.values()).filter((n) => n.isObstruction).length;
       return visited.size === validNodeCount;
-    }
-    return false;
-  }
-
-  private search(nodeKey: string, incoming: Direction, visited: StackSet<string>): boolean {
-    const node = this.nodeAt(keyToPoint(nodeKey))!;
-
-    if (visited.has(nodeKey))
-      return this.isCompletedCircuit(node, incoming, visited);
-
-    if (node.possibleJunctions.length === 6) {
-      node.possibleJunctions = this.removeEdgeImpossible(node.possibleJunctions, node)
-    }
-    const candidates: Junction[] = node.isDamaged
-      ? node.possibleJunctions
-      : [node.kind as Junction];
-
-    for (const junction of candidates) {
-      const connections = JunctionConnections[junction];
-
-      if (!connections.includes(OppositeDirections[incoming])) {
-        console.info(`Really couldn't find opposite ${incoming} in ${connections.join(',')}`)
-        continue;
-      }
-
-      const outbound = connections.find((d) => d !== OppositeDirections[incoming])!;
-
-      const neighbor = this.nodeAt(shiftPoint(node.point, DIRECTION_OFFSETS[outbound]))
-
-      if (!neighbor || neighbor.isObstruction) {
-        console.info(`Yeah, this shouldn't be for ${node.kind} ${nodeKey} and ${outbound}`);
-        continue;
-      }
-
-      if (!neighbor.isDamaged && !JunctionConnections[neighbor.kind as Junction].includes(OppositeDirections[outbound]))
-        log.warn(`\tSomething fishy. Dead end? node: ${node.kind} ${node.key}; neighbour: ${neighbor.key}, ${neighbor.kind}`)
-
-      const damagedState = node.kind;
-      if (node.isDamaged)
-        node.kind = junction;
-
-      visited.push(nodeKey);
-      console.info(`Working ${node.kind} ${nodeKey} towards ${outbound} `)
-
-      if (this.isCompletedCircuit(node, outbound, visited))
-        return true;
-
-      if (this.search(neighbor.key, outbound, visited))
-        return true;
-
-      visited.remove(nodeKey);
-      if (damagedState === '.')
-        node.kind = damagedState;
     }
     return false;
   }
@@ -201,7 +142,11 @@ export class Board {
     }
   }
 
-  private removeEdgeImpossible(possibilities: BoardPath[], node: BoardNodule): Junction[] {
+  isWIthinBounds(node: BoardNodule): boolean {
+    return node.x >= 0 && node.y >= 0 && node.x < this.width && node.y < this.height;
+  }
+
+  removeEdgeImpossible(possibilities: BoardPath[], node: BoardNodule): Junction[] {
     const outsideDirections = new Set<Direction>();
     if (node.x === 0) outsideDirections.add('LEFT');
     if (node.x === this.xBound) outsideDirections.add('RIGHT');
