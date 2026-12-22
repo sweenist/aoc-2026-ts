@@ -10,12 +10,6 @@ import type {
   Junction,
 } from './index.ts';
 
-type TriedJunctions = {
-  junction: Junction,
-  tried: boolean
-  ;
-}
-
 export class BoardNodule {
   constructor(kind: BoardPath, x: number, y: number) {
     this.kind = kind;
@@ -28,7 +22,6 @@ export class BoardNodule {
   y: number;
   kind: BoardPath;
   possibleJunctions: Junction[];
-  triedJunctions?: TriedJunctions[]
 
   get point(): Point {
     return { x: this.x, y: this.y };
@@ -46,16 +39,10 @@ export class BoardNodule {
     return this.kind === '.';
   }
 
-  tryJunction(): Junction {
-    if (!this.triedJunctions)
-      this.triedJunctions = this.possibleJunctions.map((j) => { return { junction: j, tried: false } })
-    const workingList = this.triedJunctions.filter((tj) => !tj.tried);
-    const rndIndex = Math.floor(Math.random() * workingList.length);
-    console.info(`Random index: ${rndIndex}`);
-
-    const junction = workingList[rndIndex].junction;
-    workingList[rndIndex].tried = true;
-    return junction;
+  copy(): BoardNodule {
+    const newNode = new BoardNodule(this.kind, this.x, this.y);
+    newNode.possibleJunctions = this.possibleJunctions
+    return newNode;
   }
 
   cost(): number {
