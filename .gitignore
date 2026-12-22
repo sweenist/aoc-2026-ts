@@ -2,3 +2,4 @@ inputs/
 scrap/
 **/dist/
 node_modules/
+TODO.md
