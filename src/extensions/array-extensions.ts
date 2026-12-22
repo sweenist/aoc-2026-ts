@@ -72,7 +72,6 @@ export class StackSet<T> implements Iterable<T> {
       yield curr;
   }
 
-
   rollback(item: T) {
     const index = this.items.indexOf(item);
     if (index !== -1) {

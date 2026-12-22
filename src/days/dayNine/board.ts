@@ -1,30 +1,24 @@
-import { intersection, sum } from 'es-toolkit';
-import { first } from 'es-toolkit/compat';
+import { sum } from 'es-toolkit';
 import { StackSet } from '../../extensions/array-extensions.ts';
 import type { Point } from '../../types.ts';
-import { log, shiftPoint } from '../../utils.ts';
 import {
   BoardNodule,
   pointKey,
-  DamagePool,
   DIRECTION_OFFSETS,
   OppositeDirections,
   JunctionConnections,
-  intersectPaths,
-  keyToPoint
+  intersectPaths
 } from './index.ts';
 import type {
   BoardPath,
   Direction,
-  Junction,
-  PoolPath,
-  PoolPort
+  Junction
 } from './index.ts';
+import { log, shiftPoint } from '../../utils.ts';
 
 interface CheckPoint {
   key: string;
-  pool: string;
-  direction: Direction
+  junction: Junction;
 };
 
 export class Board {
@@ -44,7 +38,6 @@ export class Board {
   readonly width: number;
   readonly height: number;
   readonly nodes: Map<string, BoardNodule>;
-  pools: DamagePool[] = [];
 
   get xBound(): number {
     return this.width - 1;
@@ -133,133 +126,35 @@ export class Board {
     let currentLocation = { x: 0, y: 0 };
     let checkpoints = new StackSet<CheckPoint>();
 
-    const expectedTravelledCount = (this.height * this.width) - Array.from(this.nodes.values()).filter((n) => n.isObstruction).map((n) => n.key).length;
     const firstNode = this.nodeAt(currentLocation)!;
+    let nextNode = firstNode;
     let outboundDir: Direction = JunctionConnections[firstNode.kind as Junction][0];
-
+    console.info(`Start Node: ${firstNode.kind} at ${firstNode.key} in ${outboundDir} direction`);
     const visited = new StackSet<string>();
-    visited.push(firstNode.key);
 
     while (true) {
-      let previousLocation: Point = { x: currentLocation.x, y: currentLocation.y };
-      currentLocation = shiftPoint(currentLocation, DIRECTION_OFFSETS[outboundDir]);
-      let nextNode = this.nodeAt(currentLocation)!;
-      console.info(`Visiting node ${nextNode.key}: ${nextNode.kind}`)
+      if (visited.has(nextNode.key))
+        if (nextNode.isDamaged) {
 
-      if (visited.has(nextNode.key)) {
-        if (visited.size === expectedTravelledCount)
-          break;
-        else {
-          log.warn("Backtracking");
-          const saveState = checkpoints.pop()!;
-          visited.rollback(saveState.key);
-          nextNode = this.nodeAt(keyToPoint(saveState.key))!;
-          currentLocation = nextNode.point;
-          outboundDir = saveState.direction;
-          previousLocation = shiftPoint(currentLocation, DIRECTION_OFFSETS[OppositeDirections[outboundDir]]);
         }
-      }
-
+        else break;
+      visited.push(nextNode.key);
       if (nextNode.isDamaged) {
-        let pool = this.pools.find((p) => p.nodes.has(nextNode));
-        if (!pool) {
-          pool = DamagePool.buildDamagePool(nextNode, this);
-          this.pools.push(pool);
-        }
-        checkpoints.push({ key: nextNode.key, pool: pool.id, direction: outboundDir });
+        // handle possibleJunctions, checkpoint, traverse
+        const junction = nextNode.tryJunction();
+        console.info(`Damaged Node: ${nextNode.kind} at ${nextNode.key} from ${outboundDir} direction useing junction ${junction}`);
+        checkpoints.push({ key: nextNode.key, junction });
+        outboundDir = JunctionConnections[junction].find((dir) => dir !== OppositeDirections[outboundDir])!;
+        nextNode = this.nodeAt(shiftPoint(nextNode.point, DIRECTION_OFFSETS[outboundDir]))!
 
-        const poolPath = this.advanceNode(nextNode, pool, pointKey(previousLocation), outboundDir);
-        if (!poolPath)
-          console.info(`TODO: Rollback`)
-        else {
-          const port = pool.portById(poolPath.exitPortId)
-          nextNode = this.nodeAt(keyToPoint(port.fixedNodeKey))!;
-          for (const visit of poolPath.damagedNodeKeys)
-            visited.push(visit);
-          visited.push(nextNode.key);
-          currentLocation = nextNode.point;
-          outboundDir = JunctionConnections[nextNode.kind as Junction].find((d) => d !== pool.portById(poolPath.exitPortId).fixedDirection)!
-        }
       }
       else {
-        outboundDir = first(JunctionConnections[nextNode?.kind as Junction]
-          .filter((j) => j != OppositeDirections[outboundDir]))!;
-        visited.push(nextNode.key);
+        console.info(`Fixed Node: ${nextNode.kind} at ${nextNode.key} from ${outboundDir} direction`);
+        outboundDir = JunctionConnections[nextNode.kind as Junction].find((dir) => dir !== OppositeDirections[outboundDir])!;
+        nextNode = this.nodeAt(shiftPoint(nextNode.point, DIRECTION_OFFSETS[outboundDir]))!
       }
     }
-  }
-
-  private advanceNode(node: BoardNodule, pool: DamagePool, inboundPort: string, inboundDir: Direction): PoolPath | undefined {
-    const assignments = new Map<string, Junction>();
-    const damagedNodeKeys: string[] = [node.key];
-    const entryPort = intersection(pool.portsByDamagedNode(node.key), pool.portsByFixedNode(inboundPort))[0]!
-    if (!entryPort)
-      log.warn(`No Entry port: ${node.key}, ${inboundPort}`)
-    console.info(`Advancing node: ${node.key}, -> ${inboundDir} from ${entryPort.id}`);
-
-    for (const junction of node.possibleJunctions) {
-      const outboundDir = JunctionConnections[junction].find((d) => d !== OppositeDirections[inboundDir])!
-      assignments.set(node.key, junction);
-      const nextNode = this.nodeAt(shiftPoint(node.point, DIRECTION_OFFSETS[outboundDir]))!;
-      console.info(`\tNext Node: ${nextNode?.key}, outBound: ${outboundDir}, junction: ${junction}`);
-
-      const possibleExit = this.advancePoolPath(nextNode, pool, outboundDir, assignments, damagedNodeKeys);
-      if (possibleExit)
-        return {
-          exitPortId: possibleExit.id,
-          entryPortId: entryPort.id,
-          assignments,
-          damagedNodeKeys
-        }
-      else continue;
-    }
-
-    console.info(`\tNo valid path found for node: ${node.key}, inbound: ${inboundDir}`);
-
-    return;
-  }
-
-  private advancePoolPath(node: BoardNodule, pool: DamagePool, inboundDir: Direction, assignments: Map<string, Junction>, damagedNodeKeys: string[]): PoolPort | undefined {
-    if (damagedNodeKeys.includes(node.key)) {
-      return;
-    }
-
-    for (const junction of node.possibleJunctions) {
-      const outboundDir = JunctionConnections[junction].find((d) => d !== OppositeDirections[inboundDir])!
-      const nextNode = this.nodeAt(shiftPoint(node.point, DIRECTION_OFFSETS[outboundDir]))!;
-
-      if (!(pool.nodes.has(nextNode) || pool.portsByFixedNode(nextNode.key).length > 0)) {
-        console.info(`This is not a pool or port node ${nextNode.key}\n\t${pool.id}`)
-        continue;
-      }
-      if (damagedNodeKeys.includes(nextNode.key)) {
-        continue;
-      }
-      console.info(`\tAdvancing path: ${inboundDir}: ${node.key} -> ${junction} -> ${outboundDir}: ${nextNode.key}`);
-
-      if (pool.nodes.has(nextNode)) {
-        assignments.set(node.key, junction);
-        damagedNodeKeys.push(nextNode.key);
-      }
-
-      const portCandidate = pool.portsByFixedNode(nextNode.key).find((p) => p.fixedDirection === OppositeDirections[outboundDir]);
-      if (portCandidate) {
-        console.info(`\tFound Port candidate ${portCandidate.id}`)
-        return portCandidate;
-      }
-
-      const pathReturn = this.advancePoolPath(nextNode, pool, outboundDir, assignments, damagedNodeKeys);
-      if (!pathReturn) {
-        assignments.delete(node.key);
-        damagedNodeKeys.pop();
-        console.info(`\t\tREVERTING ${node.key} ${junction} -> ${nextNode.key}`);
-        continue;
-      }
-      return pathReturn;
-    }
-    assignments.delete(node.key);
-    damagedNodeKeys.pop();
-    return undefined;
+    log.warn(`revisited ${nextNode.key}`);
   }
 
   print() {
