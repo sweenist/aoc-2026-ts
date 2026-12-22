@@ -1,7 +1,6 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example, Point } from '../types.ts';
 import type {
-  Direction,
   Junction
 } from './dayNine/index.ts';
 import {
@@ -32,21 +31,18 @@ export class DayNine extends AbstractDay {
     const board = new Board(lines);
     board.assignCorners();
     board.repairDamagedNodes();
-    this.completeNodeTraces(board);
-
-    return 0;
+    const result = this.completeNodeTraces(board)
+    result?.print();
+    return result?.getBoardRepairTime() ?? 0;
   }
 
-  completeNodeTraces(board: Board) {
+  completeNodeTraces(board: Board): Board | undefined {
     let currentLocation = { x: 0, y: 0 };
 
-    let outboundDir: Direction = 'DOWN'; // all 0,0 corners are F; no one cares otherwise
-    const visited = new StackSet<string>();
-
-    const finalBoard = this.search(board, currentLocation, OppositeDirections[outboundDir], visited);
+    return this.search(board, currentLocation);
   }
 
-  search(board: Board, location: Point, incoming: Direction, visited: StackSet<string>): Board | undefined {
+  search(board: Board, location: Point): Board | undefined {
     let index = location.y * board.width + location.x;
     let node = board.nodeAtIndex(index);
 
@@ -57,12 +53,8 @@ export class DayNine extends AbstractDay {
       index++
     }
 
-    if (index === board.width * board.height) {
-      console.info(`hit bottom right corner`);
+    if (index === board.width * board.height)
       return board;
-    }
-
-    console.info(`Node at index ${index} is at ${node.key}`)
 
     if (!node.isDamaged)
       throw new Error('unexpected non-damaged node');
@@ -70,10 +62,9 @@ export class DayNine extends AbstractDay {
     const neighbors = board.neighbors(node);
 
     const fixedNeighbor = neighbors.find((n) => !n.node.isDamaged && !n.node.isObstruction && n.node.connectsInDirection(n.direction));
-    if (fixedNeighbor) {
-      //we should only ever have one fixedNeighbor
-      console.info(`candidate matching: ${fixedNeighbor.node.kind} from node direction ${fixedNeighbor.direction}\n\t${node.possibleJunctions.join(',')}`);
+    //we should only ever have one fixedNeighbor
 
+    if (fixedNeighbor) {
       for (const candidate of node.possibleJunctions) {
         const newBoard = board.copy();
         const copiedNode = newBoard.nodeAt(node.point)!;
@@ -81,8 +72,6 @@ export class DayNine extends AbstractDay {
         newBoard.repairDamagedNodes();
         const seenNodes = new StackSet<string>();
         let abortEarly = false;
-        //debuggery
-        newBoard.print();
 
         for (let y = 0; y < board.height && !abortEarly; y++)
           for (let x = 0; x < board.width && !abortEarly; x++) {
@@ -92,7 +81,7 @@ export class DayNine extends AbstractDay {
               continue;
 
             if (!seenNodes.push(pointKey(checkPoint)))
-              continue; //why?
+              continue;
 
             let pos = checkPoint;
             let dir = JunctionConnections[checkNode.kind as Junction][0];
@@ -117,7 +106,8 @@ export class DayNine extends AbstractDay {
               if (nextNode.isDamaged)
                 break;
 
-              const connections = JunctionConnections[node.kind as Junction]
+              const connections = JunctionConnections[nextNode.kind as Junction]
+
               if (!connections.includes(OppositeDirections[dir])) {
                 abortEarly = true;
                 break;
@@ -128,16 +118,21 @@ export class DayNine extends AbstractDay {
                   abortEarly = true;
                 break;
               }
+
               seenNodes.push(nextNode.key);
-              console.info(`\t${pointKey(pos)} in direction ${dir} and now new dirs ${connections.join(', ')}`);
               dir = connections.find((d) => d != OppositeDirections[dir])!;
             }
           }
         if (abortEarly)
           continue;
-        return newBoard;
-      }
 
+        const y = Math.floor(index / newBoard.width);
+        const x = index % newBoard.width;
+
+        let solvedBoard = this.search(newBoard, { x, y });
+        if (solvedBoard)
+          return solvedBoard;
+      }
     }
 
     return;
