@@ -48,6 +48,10 @@ export class Board {
     return this.height - 1;
   }
 
+  get validNodeCount() {
+    return this.width * this.height - Array.from(this.nodes.values()).filter((n) => n.isObstruction).length;
+  }
+
   copy() {
     const copiedNodes = new Map(Array.from(this.nodes, ([key, value]) => [key, value.copy()]));
     return new Board(copiedNodes, this.width, this.height);
@@ -55,6 +59,12 @@ export class Board {
 
   nodeAt(point: Point): BoardNodule | undefined {
     return this.nodes.get(pointKey(point));
+  }
+
+  nodeAtIndex(index: number): BoardNodule {
+    const y = Math.floor(index / this.width);
+    const x = index % this.width;
+    return this.nodes.get(pointKey({ x, y }))!;
   }
 
   neighbors(node: BoardNodule): Array<{ direction: Direction; node: BoardNodule; }> {
@@ -122,12 +132,9 @@ export class Board {
     return repairedNodeCount;
   }
 
-
-
   isCompletedCircuit(node: BoardNodule, incoming: Direction, visited: StackSet<string>): boolean {
     if (node.x === 0 && node.y === 0 && ['RIGHT', 'LEFT'].includes(incoming)) {
-      const validNodeCount = this.width * this.height - Array.from(this.nodes.values()).filter((n) => n.isObstruction).length;
-      return visited.size === validNodeCount;
+      return visited.size === this.validNodeCount;
     }
     return false;
   }
@@ -140,10 +147,6 @@ export class Board {
       }
       console.info(line);
     }
-  }
-
-  isWIthinBounds(node: BoardNodule): boolean {
-    return node.x >= 0 && node.y >= 0 && node.x < this.width && node.y < this.height;
   }
 
   removeEdgeImpossible(possibilities: BoardPath[], node: BoardNodule): Junction[] {

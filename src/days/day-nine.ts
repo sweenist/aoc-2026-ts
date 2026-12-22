@@ -1,5 +1,5 @@
 import { AbstractDay } from './abstract-day.ts';
-import type { Answer, Example } from '../types.ts';
+import type { Answer, Example, Point } from '../types.ts';
 import type {
   Direction,
   Junction
@@ -7,12 +7,12 @@ import type {
 import {
   Board,
   JunctionConnections,
-  keyToPoint,
   DIRECTION_OFFSETS,
-  OppositeDirections
+  OppositeDirections,
+  pointKey
 } from './dayNine/index.ts';
 import { StackSet } from '../extensions/array-extensions.ts';
-import { log, shiftPoint } from '../utils.ts';
+import { shiftPoint } from '../utils.ts';
 
 export class DayNine extends AbstractDay {
   override partOne(example: Example): Answer {
@@ -40,65 +40,106 @@ export class DayNine extends AbstractDay {
   completeNodeTraces(board: Board) {
     let currentLocation = { x: 0, y: 0 };
 
-    const firstNode = board.nodeAt(currentLocation)!;
     let outboundDir: Direction = 'DOWN'; // all 0,0 corners are F; no one cares otherwise
-    console.info(`Start Node: ${firstNode.kind} at ${firstNode.key} in ${outboundDir} direction`);
     const visited = new StackSet<string>();
 
-    this.search(board, firstNode.key, OppositeDirections[outboundDir], visited);
+    const finalBoard = this.search(board, currentLocation, OppositeDirections[outboundDir], visited);
   }
 
-  search(board: Board, nodeKey: string, incoming: Direction, visited: StackSet<string>): boolean {
-    const node = board.nodeAt(keyToPoint(nodeKey))!;
+  search(board: Board, location: Point, incoming: Direction, visited: StackSet<string>): Board | undefined {
+    let index = location.y * board.width + location.x;
+    let node = board.nodeAtIndex(index);
 
-    if (visited.has(nodeKey))
-      return board.isCompletedCircuit(node, incoming, visited);
-
-    if (node.possibleJunctions.length === 6) {
-      node.possibleJunctions = board.removeEdgeImpossible(node.possibleJunctions, node)
-    }
-    const candidates: Junction[] = node.isDamaged
-      ? node.possibleJunctions
-      : [node.kind as Junction];
-
-    for (const junction of candidates) {
-      const connections = JunctionConnections[junction];
-
-      if (!connections.includes(OppositeDirections[incoming])) {
-        console.info(`Really couldn't find opposite ${incoming} in ${connections.join(',')}`)
-        continue;
-      }
-
-      const outbound = connections.find((d) => d !== OppositeDirections[incoming])!;
-
-      const neighbor = board.nodeAt(shiftPoint(node.point, DIRECTION_OFFSETS[outbound]))
-
-      if (!neighbor || neighbor.isObstruction) {
-        console.info(`Yeah, this shouldn't be for ${node.kind} ${nodeKey} and ${outbound}`);
-        continue;
-      }
-
-      if (!neighbor.isDamaged && !JunctionConnections[neighbor.kind as Junction].includes(OppositeDirections[outbound]))
-        log.warn(`\tSomething fishy. Dead end? node: ${node.kind} ${node.key}; neighbour: ${neighbor.key}, ${neighbor.kind}`)
-
-      const damagedState = node.kind;
+    while (index < board.width * board.height) {
+      node = board.nodeAtIndex(index)
       if (node.isDamaged)
-        node.kind = junction;
-
-      visited.push(nodeKey);
-      console.info(`Working ${node.kind} ${nodeKey} towards ${outbound} `)
-
-      if (board.isCompletedCircuit(node, outbound, visited))
-        return true;
-
-      //copy board?
-      if (this.search(board, neighbor.key, outbound, visited))
-        return true;
-
-      visited.remove(nodeKey);
-      if (damagedState === '.')
-        node.kind = damagedState;
+        break;
+      index++
     }
-    return false;
+
+    if (index === board.width * board.height) {
+      console.info(`hit bottom right corner`);
+      return board;
+    }
+
+    console.info(`Node at index ${index} is at ${node.key}`)
+
+    if (!node.isDamaged)
+      throw new Error('unexpected non-damaged node');
+
+    const neighbors = board.neighbors(node);
+
+    const fixedNeighbor = neighbors.find((n) => !n.node.isDamaged && !n.node.isObstruction && n.node.connectsInDirection(n.direction));
+    if (fixedNeighbor) {
+      //we should only ever have one fixedNeighbor
+      console.info(`candidate matching: ${fixedNeighbor.node.kind} from node direction ${fixedNeighbor.direction}\n\t${node.possibleJunctions.join(',')}`);
+
+      for (const candidate of node.possibleJunctions) {
+        const newBoard = board.copy();
+        const copiedNode = newBoard.nodeAt(node.point)!;
+        copiedNode.kind = candidate;
+        newBoard.repairDamagedNodes();
+        const seenNodes = new StackSet<string>();
+        let abortEarly = false;
+        //debuggery
+        newBoard.print();
+
+        for (let y = 0; y < board.height && !abortEarly; y++)
+          for (let x = 0; x < board.width && !abortEarly; x++) {
+            const checkPoint: Point = { x, y };
+            const checkNode = newBoard.nodeAt(checkPoint)!;
+            if (checkNode.isObstruction || checkNode?.isDamaged)
+              continue;
+
+            if (!seenNodes.push(pointKey(checkPoint)))
+              continue; //why?
+
+            let pos = checkPoint;
+            let dir = JunctionConnections[checkNode.kind as Junction][0];
+            let steps = 0;
+
+            while (true) {
+              pos = shiftPoint(pos, DIRECTION_OFFSETS[dir]);
+              steps++;
+              let nextNode = newBoard.nodeAt(pos);
+
+              if (!nextNode) {
+                console.info(`IMPOSSIBLE: No node at position ${pos.x},${pos.y}`);
+                abortEarly = true;
+                break;
+              }
+
+              if (nextNode.isObstruction) {
+                console.info(`IMPOSSIBLE: Node was obstruction at position ${pos.x},${pos.y}`);
+                abortEarly = true;
+                break;
+              }
+              if (nextNode.isDamaged)
+                break;
+
+              const connections = JunctionConnections[node.kind as Junction]
+              if (!connections.includes(OppositeDirections[dir])) {
+                abortEarly = true;
+                break;
+              }
+
+              if (pos.x === checkPoint.x && pos.y === checkPoint.y) {
+                if (steps !== newBoard.validNodeCount)
+                  abortEarly = true;
+                break;
+              }
+              seenNodes.push(nextNode.key);
+              console.info(`\t${pointKey(pos)} in direction ${dir} and now new dirs ${connections.join(', ')}`);
+              dir = connections.find((d) => d != OppositeDirections[dir])!;
+            }
+          }
+        if (abortEarly)
+          continue;
+        return newBoard;
+      }
+
+    }
+
+    return;
   }
 }

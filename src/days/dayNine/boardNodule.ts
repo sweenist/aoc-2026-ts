@@ -2,7 +2,9 @@ import type { Point } from '../../types.ts';
 import {
   pointKey,
   NodeCosts,
-  AllowedNeighborKinds
+  AllowedNeighborKinds,
+  JunctionConnections,
+  OppositeDirections
 } from './index.ts';
 import type {
   BoardPath,
@@ -50,6 +52,10 @@ export class BoardNodule {
     const nodeCost = NodeCosts[this.kind as Junction] ?? 0;
 
     return nodeCost * multiplier;
+  }
+
+  connectsInDirection(direction: Direction): boolean {
+    return JunctionConnections[this.kind as Junction].includes(OppositeDirections[direction]);
   }
 
   possibleNeighbors(direction: Direction): BoardPath[] {
