@@ -3,7 +3,7 @@ import type { Example, Point } from '../types.ts';
 import { halfDistance, log, pointDelta, shiftPoint } from '../utils.ts';
 
 interface LocationParams {
-  id: string,
+  coefficient: string,
   location?: Point,
   offset?: Point,
   betweenA?: string,
@@ -15,7 +15,7 @@ type AlgebraPart = 'Offset' | 'A' | 'B' | 'ID';
 
 class LocationInstructions {
   constructor(source: string, params: LocationParams) {
-    this.id = params.id;
+    this.coefficient = params.coefficient;
     this.source = source;
     this.location = params.location;
     this.offset = params.offset;
@@ -24,7 +24,7 @@ class LocationInstructions {
     this.offsetTarget = params.offsetTarget;
   }
 
-  id: string;
+  coefficient: string;
   offset?: Point;
   betweenA?: string;
   betweenB?: string;
@@ -44,7 +44,7 @@ class LocationInstructions {
       return 'A';
     else if (this.betweenB === id)
       return 'B';
-    else if (this.id === id)
+    else if (this.coefficient === id)
       return 'ID';
     else
       throw new Error(`${id} no exist here`);
@@ -80,14 +80,14 @@ export class DaySeven extends AbstractDay {
       const isKnown = line.match(knownPointRegex);
       if (isKnown)
         instructions.push(new LocationInstructions(line, {
-          id: isKnown[1],
+          coefficient: isKnown[1],
           location: { x: Number(isKnown[2]), y: Number(isKnown[3]) }
         }));
 
       const isBetween = line.match(betweenPointRegex);
       if (isBetween)
         instructions.push(new LocationInstructions(line, {
-          id: isBetween[1],
+          coefficient: isBetween[1],
           betweenA: isBetween[2],
           betweenB: isBetween[3],
         }));
@@ -95,7 +95,7 @@ export class DaySeven extends AbstractDay {
       const isOffset = line.match(offsetPointRegex);
       if (isOffset)
         instructions.push(new LocationInstructions(line, {
-          id: isOffset[1],
+          coefficient: isOffset[1],
           offset: { x: Number(isOffset[2]), y: Number(isOffset[3]) },
           offsetTarget: isOffset[4],
         }));
@@ -104,7 +104,7 @@ export class DaySeven extends AbstractDay {
   }
 
   dig(id: string, instructions: LocationInstructions[]): Point {
-    const instruction = instructions.find((x) => x.id === id)!;
+    const instruction = instructions.find((x) => x.coefficient === id)!;
     try {
       if (instruction.location)
         return instruction.location;
@@ -120,18 +120,18 @@ export class DaySeven extends AbstractDay {
         return instruction.location;
       }
       else {
-        throw new Error(`Instruction ${instruction.id} was jank`);
+        throw new Error(`Instruction ${instruction.coefficient} was jank`);
       }
     }
     catch (err) {
-      log.error(`Problem with instruction at id: ${instruction.id}`);
+      log.error(`Problem with instruction at id: ${instruction.coefficient}`);
       console.error(instruction.offset, instruction.offsetTarget);
       throw err;
     }
   }
 
   algebra(unknown: string, instructions: LocationInstructions[], prevSource: Set<string>): Point | boolean {
-    const candidates = instructions.filter((x) => x.id === unknown || x.hasComponent(unknown));
+    const candidates = instructions.filter((x) => x.coefficient === unknown || x.hasComponent(unknown));
     for (const instruction of candidates) {
       if (prevSource.has(instruction.source))
         continue;
@@ -168,13 +168,13 @@ export class DaySeven extends AbstractDay {
             return instruction.location;
           }
           else {
-            throw new Error(`Instruction ${instruction.id} was jank`);
+            throw new Error(`Instruction ${instruction.coefficient} was jank`);
           }
         case 'Offset':
           if (instruction.location)
             return instruction.location;
           else if (instruction.offset) {
-            const targetValue = this.algebra(instruction.id, instructions, prevSource);
+            const targetValue = this.algebra(instruction.coefficient, instructions, prevSource);
             if (typeof targetValue === 'boolean')
               return targetValue;
             instruction.location = pointDelta(targetValue, instruction.offset!);
@@ -188,7 +188,7 @@ export class DaySeven extends AbstractDay {
           if (instruction.location)
             return instruction.location;
           else if (instruction.betweenA && instruction.betweenB) {
-            const betweenValue = this.algebra(instruction.id, instructions, prevSource);
+            const betweenValue = this.algebra(instruction.coefficient, instructions, prevSource);
             const outerValue = this.algebra(component === 'A' ? instruction.betweenB : instruction.betweenA, instructions, prevSource);
             if (typeof outerValue === 'boolean' || typeof betweenValue === 'boolean')
               return true;
