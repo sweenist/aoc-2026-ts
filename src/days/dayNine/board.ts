@@ -140,9 +140,14 @@ export class Board {
   private search(nodeKey: string, incoming: Direction, visited: StackSet<string>): boolean {
     const node = this.nodeAt(keyToPoint(nodeKey))!;
 
+    if (node.possibleJunctions.length === 6) {
+      node.possibleJunctions = this.removeEdgeImpossible(node.possibleJunctions, node)
+    }
     const candidates: Junction[] = node.isDamaged
       ? node.possibleJunctions
       : [node.kind as Junction];
+
+
 
     for (const junction of candidates) {
       const connections = JunctionConnections[junction];
@@ -157,7 +162,7 @@ export class Board {
       const neighbor = this.nodeAt(shiftPoint(node.point, DIRECTION_OFFSETS[outbound]))
 
       if (!neighbor || neighbor.isObstruction) {
-        console.info(`Yeah, this shouldn't be`);
+        console.info(`Yeah, this shouldn't be for ${nodeKey} and ${outbound}`);
         continue;
       }
 
@@ -166,7 +171,7 @@ export class Board {
         node.kind = junction;
 
       visited.push(nodeKey);
-      console.info(`Working ${nodeKey} towards ${outbound} `)
+      console.info(`Working ${node.kind} ${nodeKey} towards ${outbound} `)
 
       if (this.isCompletedCicuit(node, outbound, visited))
         return true;
