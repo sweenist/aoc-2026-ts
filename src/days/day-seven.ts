@@ -33,21 +33,21 @@ class LocationInstructions {
 
   source: string;
 
-  hasComponent(id: string): boolean {
-    return this.offsetTarget === id || this.betweenA === id || this.betweenB === id;
+  hasComponent(component: string): boolean {
+    return this.offsetTarget === component || this.betweenA === component || this.betweenB === component;
   }
 
-  getComponent(id: string): AlgebraPart {
-    if (this.offsetTarget === id)
+  getComponent(part: string): AlgebraPart {
+    if (this.offsetTarget === part)
       return 'Offset';
-    else if (this.betweenA === id)
+    else if (this.betweenA === part)
       return 'A';
-    else if (this.betweenB === id)
+    else if (this.betweenB === part)
       return 'B';
-    else if (this.coefficient === id)
+    else if (this.coefficient === part)
       return 'ID';
     else
-      throw new Error(`${id} no exist here`);
+      throw new Error(`${part} no exist here`);
   }
 }
 
@@ -130,23 +130,23 @@ export class DaySeven extends AbstractDay {
     }
   }
 
-  algebra(unknown: string, instructions: LocationInstructions[], prevSource: Set<string>): Point | boolean {
-    const candidates = instructions.filter((x) => x.coefficient === unknown || x.hasComponent(unknown));
+  algebra(variable: string, instructions: LocationInstructions[], prevSource: Set<string>): Point | boolean {
+    const candidates = instructions.filter((x) => x.coefficient === variable || x.hasComponent(variable));
     for (const instruction of candidates) {
       if (prevSource.has(instruction.source))
         continue;
 
       let component: AlgebraPart;
       try {
-        component = instruction.getComponent(unknown);
+        component = instruction.getComponent(variable);
       }
       catch {
         return true;
       }
 
       prevSource.add(instruction.source);
-      if (!instruction) throw new Error(`Instruction not valued ${unknown}`);
-      console.info(`Processing ${unknown} from ${instruction.source} of ${component}`);
+      if (!instruction) throw new Error(`Instruction not valued ${variable}`);
+      console.info(`Processing ${variable} from ${instruction.source} of ${component}`);
 
       switch (component) {
         case 'ID':
@@ -181,7 +181,7 @@ export class DaySeven extends AbstractDay {
             return instruction.location;
           }
           else {
-            throw new Error(`${unknown} in Offset but had ${instruction.betweenA} and ${instruction.betweenA}`)
+            throw new Error(`${variable} in Offset but had ${instruction.betweenA} and ${instruction.betweenA}`)
           }
         case 'A':
         case 'B':
@@ -197,7 +197,7 @@ export class DaySeven extends AbstractDay {
             return instruction.location;
           }
           else {
-            throw new Error(`${unknown} in Between mode but had ${instruction.offset} and ${instruction.offsetTarget}`)
+            throw new Error(`${variable} in Between mode but had ${instruction.offset} and ${instruction.offsetTarget}`)
           }
       }
     }
