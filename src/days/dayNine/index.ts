@@ -3,7 +3,6 @@ import type { BoardPath } from './types.ts';
 
 export * from './board.ts';
 export * from './boardNodule.ts';
-export * from './damagePool.ts';
 export * from './types.ts';
 
 export function pointKey(point: Point): string {
