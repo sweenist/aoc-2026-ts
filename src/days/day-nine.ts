@@ -62,7 +62,6 @@ export class DayNine extends AbstractDay {
     const neighbors = board.neighbors(node);
 
     const fixedNeighbor = neighbors.find((n) => !n.node.isDamaged && !n.node.isObstruction && n.node.connectsInDirection(n.direction));
-    //we should only ever have one fixedNeighbor
 
     if (fixedNeighbor) {
       for (const candidate of node.possibleJunctions) {
