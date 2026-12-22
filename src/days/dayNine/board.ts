@@ -15,7 +15,7 @@ import type {
   Direction,
   Junction
 } from './index.ts';
-import { shiftPoint } from '../../utils.ts';
+import { log, shiftPoint } from '../../utils.ts';
 
 export class Board {
   constructor(input: string[]) {
@@ -130,15 +130,19 @@ export class Board {
     this.search(firstNode.key, OppositeDirections[outboundDir], visited);
   }
 
-  isCompletedCicuit(node: BoardNodule, incoming: Direction, visited: StackSet<string>) {
+  isCompletedCircuit(node: BoardNodule, incoming: Direction, visited: StackSet<string>): boolean {
     if (node.x === 0 && node.y === 0 && ['RIGHT', 'LEFT'].includes(incoming)) {
       const validNodeCount = this.width * this.height - Array.from(this.nodes.values()).filter((n) => n.isObstruction).length;
       return visited.size === validNodeCount;
     }
+    return false;
   }
 
   private search(nodeKey: string, incoming: Direction, visited: StackSet<string>): boolean {
     const node = this.nodeAt(keyToPoint(nodeKey))!;
+
+    if (visited.has(nodeKey))
+      return this.isCompletedCircuit(node, incoming, visited);
 
     if (node.possibleJunctions.length === 6) {
       node.possibleJunctions = this.removeEdgeImpossible(node.possibleJunctions, node)
@@ -146,8 +150,6 @@ export class Board {
     const candidates: Junction[] = node.isDamaged
       ? node.possibleJunctions
       : [node.kind as Junction];
-
-
 
     for (const junction of candidates) {
       const connections = JunctionConnections[junction];
@@ -162,9 +164,12 @@ export class Board {
       const neighbor = this.nodeAt(shiftPoint(node.point, DIRECTION_OFFSETS[outbound]))
 
       if (!neighbor || neighbor.isObstruction) {
-        console.info(`Yeah, this shouldn't be for ${nodeKey} and ${outbound}`);
+        console.info(`Yeah, this shouldn't be for ${node.kind} ${nodeKey} and ${outbound}`);
         continue;
       }
+
+      if (!neighbor.isDamaged && !JunctionConnections[neighbor.kind as Junction].includes(OppositeDirections[outbound]))
+        log.warn(`\tSomething fishy. Dead end? node: ${node.kind} ${node.key}; neighbour: ${neighbor.key}, ${neighbor.kind}`)
 
       const damagedState = node.kind;
       if (node.isDamaged)
@@ -173,7 +178,7 @@ export class Board {
       visited.push(nodeKey);
       console.info(`Working ${node.kind} ${nodeKey} towards ${outbound} `)
 
-      if (this.isCompletedCicuit(node, outbound, visited))
+      if (this.isCompletedCircuit(node, outbound, visited))
         return true;
 
       if (this.search(neighbor.key, outbound, visited))
