@@ -123,15 +123,14 @@ export class DayTen extends AbstractDay {
 
       for (const dir of ['D', 'R', 'U', 'L'] as const) {
         const delta = DirectionOffsets[dir];
-        const nextPositions = []
-        for (const pos of positions) {
+        const nextPositions = positions.map((pos) => {
           const newPos = shiftPoint(pos, delta);
-          nextPositions.push(maze.maze[newPos.y][newPos.x] ? newPos : pos);
-        }
+          return maze.maze[newPos.y][newPos.x] ? newPos : pos;
+        });
+
         const nextKey = stateKey(nextPositions);
         if (!distances.has(nextKey)) {
           distances.set(nextKey, distances.get(key)! + 1);
-
           queue.push(nextPositions);
         }
       }
