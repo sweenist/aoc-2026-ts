@@ -4,4 +4,4 @@ export type Example = boolean | number;
 
 export type Colors = 'r' | 'o' | 'y' | 'g' | 'b' | 'v';
 
-export type Answer = number | string | Point;
+export type Answer = number | bigint | string | Point;

@@ -20,7 +20,7 @@ export abstract class AbstractDay {
     const answer = part === 1
       ? this.partOne(example)
       : this.partTwo(example);
-    if (typeof answer === "number" || typeof answer === "string")
+    if (typeof answer === "number" || typeof answer === 'bigint' || typeof answer === "string")
       log.warn(`The answer to Day ${day} Part ${part} ${example ? '(example) ' : ''}is ${answer}`);
     else
       log.warn(`The answer to Day ${day} Part ${part} ${example ? '(example) ' : ''}is ${answer.x},${answer.y}`);

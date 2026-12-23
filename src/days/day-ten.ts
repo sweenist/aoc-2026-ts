@@ -9,13 +9,14 @@ type CrystalMaze = {
 }
 
 type Directions = 'D' | 'R' | 'U' | 'L';
-
-const neighbors: Record<Directions, Point> = {
+const DirectionOffsets: Record<Directions, Point> = {
   D: { x: 0, y: 1 },
   R: { x: 1, y: 0 },
-  L: { x: -1, y: 0 },
-  U: { x: 0, y: -1 }
+  U: { x: 0, y: -1 },
+  L: { x: -1, y: 0 }
 };
+
+type Path = { path: Point[], distance: number };
 
 export class DayTen extends AbstractDay {
 
@@ -30,7 +31,16 @@ export class DayTen extends AbstractDay {
   }
 
   override partTwo(example: Example): Answer {
-    return 0;
+    const lines = this.readFile<string[]>(10, example);
+    const fields = this.processMap(lines);
+    let result = 1 as unknown as bigint;
+    let mazeNUmber = 1;
+    for (const maze of fields) {
+      console.info(`Processing Maze ${mazeNUmber++}`)
+      const distance = this.broadcastToShelter(maze) as unknown as bigint;
+      result = result * distance
+    }
+    return result;
   }
 
   processMap(lines: string[]): CrystalMaze[] {
@@ -82,22 +92,59 @@ export class DayTen extends AbstractDay {
   moveToShelter(maze: CrystalMaze): number {
     let distance = 0;
     for (let index = 0; index < maze.robotPositions.length; index++) {
-      distance += this.checkPath(maze, maze.robotPositions[index], maze.shelterLocations[index]);
+      distance += this.checkPath(maze, maze.robotPositions[index], maze.shelterLocations[index]).distance;
     }
     return distance;
   }
 
-  checkPath(maze: CrystalMaze, robotStart: Point, shelter: Point): number {
+  broadcastToShelter(maze: CrystalMaze): number {
+    const goal = maze.shelterLocations;
+
+    const stateKey = (positions: readonly Point[]) =>
+      positions.map(pointToString).join('|');
+
+    const startKey = stateKey(maze.robotPositions);
+    const queue: Point[][] = [maze.robotPositions];
+    const distances = new Map<string, number>([[startKey, 0]]);
+    let queueIndex = 0;
+
+    while (queueIndex < queue.length) {
+      const positions = queue[queueIndex];
+      queueIndex++;
+      const key = stateKey(positions);
+
+      if (positions.every((p, i) => pointToString(p) === pointToString(goal[i])))
+        return distances.get(key)!;
+
+      for (const dir of ['D', 'R', 'U', 'L'] as const) {
+        const delta = DirectionOffsets[dir];
+        const nextPositions = []
+        for (const pos of positions) {
+          const newPos = shiftPoint(pos, delta);
+          nextPositions.push(maze.maze[newPos.y][newPos.x] ? newPos : pos);
+        }
+        const nextKey = stateKey(nextPositions);
+        if (!distances.has(nextKey)) {
+          distances.set(nextKey, distances.get(key)! + 1);
+
+          queue.push(nextPositions);
+        }
+      }
+    }
+    return Infinity;
+  }
+
+  checkPath(maze: CrystalMaze, robotStart: Point, shelter: Point): Path {
     const delta = { x: 1, y: 1 };
     const frameCorners = { start: pointDelta(robotStart, delta), end: shiftPoint(shelter, delta) };
     const walkable: Point[] = [];
     for (let y = frameCorners.start.y; y < frameCorners.end.y; y++)
       for (let x = frameCorners.start.x; x < frameCorners.end.x; x++) {
         if (maze.maze[y][x])
-          walkable.push({ x, y }); //normalize for P2?
+          walkable.push({ x, y });
       }
 
-    return (this.shortestPath(robotStart, shelter, walkable)).distance;
+    return (this.shortestPath(robotStart, shelter, walkable))
   }
 
   dijkstra(node: Point, pathNodes: Point[]): { curr: Point, distance: number, previous: Point | null }[] {
@@ -159,7 +206,7 @@ export class DayTen extends AbstractDay {
     }));
   }
 
-  shortestPath(start: Point, end: Point, walkable: Point[]): { path: Point[], distance: number } {
+  shortestPath(start: Point, end: Point, walkable: Point[]): Path {
     const nodes = this.dijkstra(start, walkable);
     const endKey = pointToString(end);
     const endResult = nodes.find(({ curr }) => pointToString(curr) === endKey);
