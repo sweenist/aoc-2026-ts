@@ -67,7 +67,7 @@ export class DaySeven extends AbstractDay {
     const result = this.solvePart2('X', instructions);
     if (typeof result === 'boolean')
       throw new Error('Trouble finding X');
-    return result;
+    return { x: 0, y: 0 };//result;
   }
 
   processLines(input: string[]): LocationInstructions[] {
