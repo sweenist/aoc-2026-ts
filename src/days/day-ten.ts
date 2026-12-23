@@ -79,8 +79,13 @@ export class DayTen extends AbstractDay {
     return { robotPositions, shelterLocations, maze };
   }
 
-  moveToShelter(maze: CrystalMaze) {
-    //find shortest path
+  moveToShelter(maze: CrystalMaze): number {
+    //find shortest path djikstra
+    for (let index = 0; index < maze.robotPositions.length; index++) {
+      this.checkPath(maze, maze.robotPositions[index], new Set<string>());
+      const target = maze.shelterLocations[index];
+    }
+
   }
 
   checkPath(maze: CrystalMaze, currentLocation: Point, visited: Set<string>) {
