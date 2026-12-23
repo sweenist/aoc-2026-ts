@@ -34,3 +34,12 @@ export const halfDistance = (pointA: Point, pointB: Point): Point => {
 export const pointToString = (point: Point): string => {
   return `${point.x},${point.y}`;
 }
+
+export const countCharacterOccurance = (str: string, char: string): number => {
+  let count = 0;
+  for (const c of str) {
+    if (c === char)
+      count++;
+  }
+  return count;
+}

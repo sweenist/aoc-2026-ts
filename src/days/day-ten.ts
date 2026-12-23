@@ -1,10 +1,16 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example, Point } from '../types.ts';
-import { pointDelta, pointToString, shiftPoint } from '../utils.ts';
+import { countCharacterOccurance, pointDelta, pointToString, shiftPoint } from '../utils.ts';
 
 type CrystalMaze = {
   robotPositions: Point[];
   shelterLocations: Point[];
+  maze: boolean[][];
+}
+
+type BroadcastMaze = {
+  robotPosition: Point;
+  shelterLocation: Point;
   maze: boolean[][];
 }
 
@@ -32,7 +38,8 @@ export class DayTen extends AbstractDay {
 
   override partTwo(example: Example): Answer {
     const lines = this.readFile<string[]>(10, example);
-    const fields = this.processMap(lines);
+    const fields = this.processSubMaps(lines);
+    return 0;
     let result = 1 as unknown as bigint;
     let mazeNUmber = 1;
     for (const maze of fields) {
@@ -67,6 +74,25 @@ export class DayTen extends AbstractDay {
     return maps.map(this.buildMap)
   }
 
+  processSubMaps(lines: string[]): BroadcastMaze[][] {
+    const maps: string[][] = [];
+    let current: string[] = [];
+
+    for (const line of lines) {
+      if (line.trim() === '') {
+        maps.push(current);
+        current = [];
+      }
+      else {
+        current.push(line);
+      }
+    }
+    if (current.length > 0)
+      maps.push(current);
+
+    return maps.map(this.buildSubMaps)
+  }
+
   buildMap(map: string[]): CrystalMaze {
     const robotPositions: Point[] = [];
     const shelterLocations: Point[] = [];
@@ -92,6 +118,46 @@ export class DayTen extends AbstractDay {
         }
       }
     return { robotPositions, shelterLocations, maze };
+  }
+
+  buildSubMaps(map: string[]): BroadcastMaze[] {
+    const mazeGroup: BroadcastMaze[] = [];
+    const robotCount = countCharacterOccurance(map[1], '@');
+    const subMapWidth = map[map.length - 2].indexOf('S') + 2;
+
+    for (let index = 0; index < robotCount; index++) {
+      const offset = index * subMapWidth - index;
+      const maze: boolean[][] = Array.from({ length: map.length },
+        () => Array<boolean>(subMapWidth).fill(false));
+
+      let robotPosition = { x: 1, y: 1 };
+      let shelterLocation = { x: -1, y: -1 };
+
+      for (let y = 0; y < map.length; y++)
+        for (let x = 0; x < subMapWidth; x++) {
+          switch (map[y][x + offset]) {
+            case '@':
+              robotPosition = { x, y };
+              maze[y][x] = true;
+              break;
+            case '.':
+              maze[y][x] = true;
+              break;
+            case 'S':
+              shelterLocation = { x, y };
+              maze[y][x] = true;
+              break;
+            default:
+              break;
+          }
+        }
+      mazeGroup.push({ robotPosition, shelterLocation, maze });
+      for (const arr of maze) {
+        console.info(arr.map((v) => { return v ? '.' : '#' }));
+      }
+      console.info(index);
+    }
+    return mazeGroup;
   }
 
   moveToShelter(maze: CrystalMaze): number {
