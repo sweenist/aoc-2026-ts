@@ -137,15 +137,11 @@ export class DaySeven extends AbstractDay {
         continue;
 
       let component: AlgebraPart;
-      try {
-        component = instruction.getComponent(variable);
-      }
-      catch {
-        return true;
-      }
+      component = instruction.getComponent(variable);
 
       prevSource.add(instruction.source);
-      if (!instruction) throw new Error(`Instruction not valued ${variable}`);
+      if (!instruction)
+        throw new Error(`Instruction not valued ${variable}`);
       console.info(`Processing ${variable} from ${instruction.source} of ${component}`);
 
       switch (component) {
@@ -201,6 +197,7 @@ export class DaySeven extends AbstractDay {
           }
       }
     }
+    log.warn(`\tparsed all candidates: ${candidates.map((inst) => `${variable}=>${inst.source}`).join('\n\t\t')}`);
     return true;
   }
 }
