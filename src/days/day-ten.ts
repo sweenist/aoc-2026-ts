@@ -38,7 +38,12 @@ export class DayTen extends AbstractDay {
     for (const maze of fields) {
       console.info(`Processing Maze ${mazeNUmber++}`)
       const distance = this.broadcastToShelter(maze) as unknown as bigint;
-      result = result * distance
+      result = result * distance;
+      const used = process.memoryUsage();
+      console.info({
+        heapUsedMB: Math.round(used.heapUsed / 1024 / 1024),
+        heapTotalMB: Math.round(used.heapTotal / 1024 / 1024),
+      });
     }
     return result;
   }
