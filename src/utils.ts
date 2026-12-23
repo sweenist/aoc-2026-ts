@@ -30,3 +30,7 @@ export const halfDistance = (pointA: Point, pointB: Point): Point => {
   const y = pointB.y + (pointA.y - pointB.y) / 2;
   return { x, y };
 }
+
+export const pointToString = (point: Point): string => {
+  return `${point.x},${point.y}`;
+}

@@ -1,11 +1,21 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example, Point } from '../types.ts';
+import { pointToString } from '../utils.ts';
 
 type CrystalMaze = {
   robotPositions: Point[];
   shelterLocations: Point[];
   maze: boolean[][];
 }
+
+type Directions = 'D' | 'R' | 'U' | 'L';
+
+const neighbors: Record<Directions, Point> = {
+  D: { x: 0, y: 1 },
+  R: { x: 1, y: 0 },
+  L: { x: -1, y: 0 },
+  U: { x: 0, y: -1 }
+};
 
 export class DayTen extends AbstractDay {
 
@@ -73,7 +83,15 @@ export class DayTen extends AbstractDay {
     //find shortest path
   }
 
-  chekPath(maze: CrystalMaze, currentLocation: Point) {
-
+  checkPath(maze: CrystalMaze, currentLocation: Point, visited: Set<string>) {
+    if (visited.has(pointToString(currentLocation)))
+      return;
+    visited.add(pointToString(currentLocation));
+    for (const [dirPad, neighbor] of Object.entries(neighbors)) {
+      const x = currentLocation.x + neighbor.x;
+      const y = currentLocation.y + neighbor.y;
+      if (maze.maze[y][x])
+        return dirPad + this.checkPath(maze, { x, y }, visited);
+    }
   }
 }
