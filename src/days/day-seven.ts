@@ -64,7 +64,7 @@ export class DaySeven extends AbstractDay {
     const lines = this.readFile<string[]>(7, example);
     const instructions = this.processLines(lines);
 
-    const result = this.algebra('X', instructions, new Set<string>());
+    const result = this.solvePart2('X', instructions);
     if (typeof result === 'boolean')
       throw new Error('Trouble finding X');
     return result;
@@ -130,74 +130,8 @@ export class DaySeven extends AbstractDay {
     }
   }
 
-  algebra(variable: string, instructions: LocationInstructions[], prevSource: Set<string>): Point | boolean {
+  solvePart2(variable: string, instructions: LocationInstructions[]): Point | undefined {
     const candidates = instructions.filter((x) => x.coefficient === variable || x.hasComponent(variable));
-    for (const instruction of candidates) {
-      if (prevSource.has(instruction.source))
-        continue;
-
-      let component: AlgebraPart;
-      component = instruction.getComponent(variable);
-
-      prevSource.add(instruction.source);
-      if (!instruction)
-        throw new Error(`Instruction not valued ${variable}`);
-      console.info(`Processing ${variable} from ${instruction.source} of ${component}`);
-
-      switch (component) {
-        case 'ID':
-          if (instruction.location)
-            return instruction.location;
-          else if (instruction.offset && instruction.offsetTarget) {
-            const targetValue = this.algebra(instruction.offsetTarget, instructions, prevSource);
-            if (typeof targetValue === 'boolean')
-              return targetValue;
-            instruction.location = shiftPoint(targetValue, instruction.offset);
-            return instruction.location;
-          }
-          else if (instruction.betweenA && instruction.betweenB) {
-            const aValue = this.algebra(instruction.betweenA, instructions, prevSource);
-            const bValue = this.algebra(instruction.betweenB, instructions, prevSource);
-            if (typeof aValue === 'boolean' || typeof bValue === 'boolean')
-              return bValue;
-            instruction.location = halfDistance(aValue, bValue);
-            return instruction.location;
-          }
-          else {
-            throw new Error(`Instruction ${instruction.coefficient} was jank`);
-          }
-        case 'Offset':
-          if (instruction.location)
-            return instruction.location;
-          else if (instruction.offset) {
-            const targetValue = this.algebra(instruction.coefficient, instructions, prevSource);
-            if (typeof targetValue === 'boolean')
-              return targetValue;
-            instruction.location = pointDelta(targetValue, instruction.offset!);
-            return instruction.location;
-          }
-          else {
-            throw new Error(`${variable} in Offset but had ${instruction.betweenA} and ${instruction.betweenA}`)
-          }
-        case 'A':
-        case 'B':
-          if (instruction.location)
-            return instruction.location;
-          else if (instruction.betweenA && instruction.betweenB) {
-            const betweenValue = this.algebra(instruction.coefficient, instructions, prevSource);
-            const outerValue = this.algebra(component === 'A' ? instruction.betweenB : instruction.betweenA, instructions, prevSource);
-            if (typeof outerValue === 'boolean' || typeof betweenValue === 'boolean')
-              return true;
-            const halfDistance = pointDelta(outerValue, betweenValue);
-            instruction.location = pointDelta(betweenValue, halfDistance);
-            return instruction.location;
-          }
-          else {
-            throw new Error(`${variable} in Between mode but had ${instruction.offset} and ${instruction.offsetTarget}`)
-          }
-      }
-    }
-    log.warn(`\tparsed all candidates: ${candidates.map((inst) => `${variable}=>${inst.source}`).join('\n\t\t')}`);
-    return true;
+    return;
   }
 }
