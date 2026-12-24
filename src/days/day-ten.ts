@@ -114,7 +114,6 @@ export class DayTen extends AbstractDay {
   broadcastToShelter(maze: CrystalMaze): number {
     const start = Int32Array.from(maze.robotPositions);
     const seedDistances = zip(maze.robotPositions, maze.shelterLocations).map((zipped) => this.checkPath(maze, zipped[0], zipped[1]));
-    console.info(`Distances: ${seedDistances.join(',')}`);
 
     const makeKey = (arr: Int32Array): bigint => {
       return BigInt(arr.join(''));
@@ -168,36 +167,20 @@ export class DayTen extends AbstractDay {
   nextStep(state: Int32Array, dx: number, dy: number, mazeDef: CrystalMaze): Int32Array {
     const { width, height, maze } = mazeDef;
     const size = state.length;
-    const order = Array.from({ length: size }, (_, i) => i);
-
-    order.sort((a, b) => {
-      const ax = state[a] % width;
-      const ay = (state[a] - ax) / width;
-      const bx = state[b] % width;
-      const by = (state[b] - bx) / width;
-      return bx * dx + by * dy - (ax * dx + ay * dy);
-    });
 
     const next = new Int32Array(size);
-    const occupied = new Set<number>();
+    let index = 0;
 
-    for (const index of order) {
-      const pos = state[index];
+    for (const pos of state) {
       const x = pos % width;
       const y = (pos - x) / width;
       const nextX = x + dx;
       const nextY = y + dy;
       const target = nextX >= 0 && nextX < width && nextY >= 0 && nextY < height
-        ? nextY * width + nextX : pos;
+        ? nextY * width + nextX
+        : pos;
 
-      if (maze[target] && !occupied.has(target)) {
-        next[index] = target;
-        occupied.add(target);
-      }
-      else {
-        next[index] = pos;
-        occupied.add(pos);
-      }
+      next[index++] = maze[target] ? target : pos;
     }
     return next;
   }
