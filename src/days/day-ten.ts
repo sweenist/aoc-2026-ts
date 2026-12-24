@@ -114,19 +114,20 @@ export class DayTen extends AbstractDay {
   broadcastToShelter(maze: CrystalMaze): number {
     const start = Int32Array.from(maze.robotPositions);
     const seedDistances = zip(maze.robotPositions, maze.shelterLocations).map((zipped) => this.checkPath(maze, zipped[0], zipped[1]));
+    console.info(`Distances: ${seedDistances.join(',')}`);
 
     const makeKey = (arr: Int32Array): bigint => {
       return BigInt(arr.join(''));
     }
 
     const heuristic = (source: Int32Array): number => {
-      let worst = 0;
+      let maxDistance = 0;
       for (const s of source) {
         const distance = seedDistances[s];
-        if (distance > worst)
-          worst = distance;
+        if (distance > maxDistance)
+          maxDistance = distance;
       }
-      return worst;
+      return maxDistance;
     }
 
     const bestG = new Map<bigint, number>();
