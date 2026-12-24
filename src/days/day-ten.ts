@@ -115,8 +115,8 @@ export class DayTen extends AbstractDay {
     const start = Int32Array.from(maze.robotPositions);
     const seedDistances = zip(maze.robotPositions, maze.shelterLocations).map((zipped) => this.checkPath(maze, zipped[0], zipped[1]));
 
-    const makeKey = (arr: Int32Array): bigint => {
-      return BigInt(arr.join(''));
+    const makeKey = (arr: Int32Array): string => {
+      return arr.join(',');
     }
 
     const heuristic = (source: Int32Array): number => {
@@ -129,22 +129,21 @@ export class DayTen extends AbstractDay {
       return maxDistance;
     }
 
-    const bestG = new Map<bigint, number>();
-    const priorityQ = new BinaryHeap<{ f: number, g: number, state: Int32Array }>();
+    const bestG = new Map<string, number>();
+    const priorityQ = new BinaryHeap<{ f: number, g: number, key: string, state: Int32Array }>();
     const startKey = makeKey(start)
 
     bestG.set(startKey, 0);
-    priorityQ.push({ f: heuristic(start), g: 0, state: start });
+    priorityQ.push({ f: heuristic(start), g: 0, key: startKey, state: start });
     const goalkey = makeKey(Int32Array.from(maze.shelterLocations));
 
     while (priorityQ.size > 0) {
       const current = priorityQ.pop()!;
-      const currentKey = makeKey(current.state);
 
-      if (current.g !== bestG.get(currentKey))
+      if (current.g !== bestG.get(current.key))
         continue;
 
-      if (goalkey === currentKey)
+      if (goalkey === current.key)
         return current.g;
 
       const nextG = current.g + 1;
@@ -157,7 +156,7 @@ export class DayTen extends AbstractDay {
 
         if (previous === undefined || nextG < previous) {
           bestG.set(nextKey, nextG);
-          priorityQ.push({ f: nextG + heuristic(nextState), g: nextG, state: nextState });
+          priorityQ.push({ f: nextG + heuristic(nextState), g: nextG, key: nextKey, state: nextState });
         }
       }
     }
