@@ -15,6 +15,8 @@ type BroadcastMaze = {
 }
 
 type Directions = 'D' | 'R' | 'U' | 'L';
+
+
 const DirectionOffsets: Record<Directions, Point> = {
   D: { x: 0, y: 1 },
   R: { x: 1, y: 0 },
@@ -39,9 +41,9 @@ export class DayTen extends AbstractDay {
   override partTwo(example: Example): Answer {
     const lines = this.readFile<string[]>(10, example);
     const fields = this.processSubMaps(lines);
-    return 0;
-    let result = 1 as unknown as bigint;
+    let result = 1n;
     let mazeNUmber = 1;
+
     for (const maze of fields) {
       console.info(`Processing Maze ${mazeNUmber++}`)
       const distance = this.broadcastToShelter(maze) as unknown as bigint;
@@ -152,10 +154,6 @@ export class DayTen extends AbstractDay {
           }
         }
       mazeGroup.push({ robotPosition, shelterLocation, maze });
-      for (const arr of maze) {
-        console.info(arr.map((v) => { return v ? '.' : '#' }));
-      }
-      console.info(index);
     }
     return mazeGroup;
   }
@@ -168,36 +166,51 @@ export class DayTen extends AbstractDay {
     return distance;
   }
 
-  broadcastToShelter(maze: CrystalMaze): number {
-    const goal = maze.shelterLocations;
-
-    const stateKey = (positions: readonly Point[]) =>
-      positions.map(pointToString).join('|');
-
-    const startKey = stateKey(maze.robotPositions);
-    const queue: Point[][] = [maze.robotPositions];
-    const distances = new Map<string, number>([[startKey, 0]]);
+  broadcastToShelter(mazeGroup: BroadcastMaze[]): number {
+    const dimensions = mazeGroup[0].maze.getDimensions();
+    const K = BigInt(dimensions.x * dimensions.y);
+    const places = mazeGroup.map<bigint>((_, c) => (K ** BigInt(c)) as unknown as bigint);
+    const encodePosition = (point: Point, index: number) => {
+      return BigInt(point.y * dimensions.x + point.x) * places[index];
+    }
+    // const decode = (value: bigint, index: number): Point => {
+    //   //return rowMajor Order. bigint naturally rounds toward zero
+    //   const c = (value / places[index]) as unknown as number % K;
+    //   const y = Math.floor(c / dimensions.x);
+    //   const x = c % dimensions.x;
+    //   return { x, y };
+    // }
+    const rowMajorOrder = mazeGroup.reduce((value, group, i) => value + encodePosition(group.robotPosition, i), 0n);
+    const goals = mazeGroup.reduce((value, group, i) => value + encodePosition(group.shelterLocation, i), 0n);
+    console.info(`We have encoded robots ${rowMajorOrder} and goals ${goals}`);
+    const startKey = rowMajorOrder;
+    const queue: bigint[] = [rowMajorOrder];
+    const distances = new Map<bigint, number>([[startKey, 0]]);
     let queueIndex = 0;
 
     while (queueIndex < queue.length) {
-      const positions = queue[queueIndex];
+      console.info(`\tNow we work it`)
+      const encodedPositions = queue[queueIndex];
       queueIndex++;
-      const key = stateKey(positions);
+      const key = encodedPositions;
 
-      if (positions.every((p, i) => pointToString(p) === pointToString(goal[i])))
+      if (encodedPositions === goals)
         return distances.get(key)!;
 
       for (const dir of ['D', 'R', 'U', 'L'] as const) {
         const delta = DirectionOffsets[dir];
-        const nextPositions = positions.map((pos) => {
-          const newPos = shiftPoint(pos, delta);
-          return maze.maze[newPos.y][newPos.x] ? newPos : pos;
+        const nextPositions = mazeGroup.map((group) => {
+          const newPos = shiftPoint(group.robotPosition, delta);
+          if (group.maze[newPos.y][newPos.x])
+            group.robotPosition = newPos;
+          return group.robotPosition;
         });
 
-        const nextKey = stateKey(nextPositions);
+        const nextKey = nextPositions.reduce((value, group, i) => value + encodePosition(group, i), 0n);
+        console.info(`Next key: ${nextKey}`)
         if (!distances.has(nextKey)) {
           distances.set(nextKey, distances.get(key)! + 1);
-          queue.push(nextPositions);
+          queue.push(nextKey);
         }
       }
     }
