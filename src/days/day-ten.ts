@@ -36,12 +36,12 @@ export class DayTen extends AbstractDay {
   override partTwo(example: Example): Answer {
     const lines = this.readFile<string[]>(10, example);
     const fields = this.processMap(lines);
-    let result = 1n;
+    let result = 1;
     let mazeNUmber = 1;
 
     for (const maze of fields) {
       console.info(`Processing Maze ${mazeNUmber++}`)
-      const distance = this.broadcastToShelter(maze) as unknown as bigint;
+      const distance = this.broadcastToShelter(maze);
       result = result * distance;
       const used = process.memoryUsage();
       console.info({
