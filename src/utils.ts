@@ -43,3 +43,13 @@ export const countCharacterOccurance = (str: string, char: string): number => {
   }
   return count;
 }
+
+export const encodePosition = (point: Point, width: number) => {
+  return point.y * width + point.x;
+}
+
+export const decode = (curr: number, width: number): Point => {
+  const x = curr % width
+  const y = (curr - x) / width;
+  return { x: Number(x), y: Number(y) };
+}

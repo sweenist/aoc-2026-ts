@@ -1,19 +1,14 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example, Point } from '../types.ts';
-import { countCharacterOccurance, pointDelta, pointToString, shiftPoint } from '../utils.ts';
-import { range } from 'es-toolkit';
+import { pointDelta, pointToString, shiftPoint } from '../utils.ts';
+import { zip } from 'es-toolkit';
+import { BinaryHeap } from '../extensions/array-extensions.ts';
 
 type CrystalMaze = {
   robotPositions: number[];
   shelterLocations: number[];
   maze: Uint8Array;
   width: number;
-}
-
-type BroadcastMaze = {
-  robotPosition: Point;
-  shelterLocation: Point;
-  maze: boolean[][];
 }
 
 type Directions = 'D' | 'R' | 'U' | 'L';
@@ -40,7 +35,7 @@ export class DayTen extends AbstractDay {
 
   override partTwo(example: Example): Answer {
     const lines = this.readFile<string[]>(10, example);
-    const fields = this.processSubMaps(lines);
+    const fields = this.processMap(lines);
     let result = 1n;
     let mazeNUmber = 1;
 
@@ -76,25 +71,6 @@ export class DayTen extends AbstractDay {
     return maps.map(this.buildMap)
   }
 
-  processSubMaps(lines: string[]): BroadcastMaze[][] {
-    const maps: string[][] = [];
-    let current: string[] = [];
-
-    for (const line of lines) {
-      if (line.trim() === '') {
-        maps.push(current);
-        current = [];
-      }
-      else {
-        current.push(line);
-      }
-    }
-    if (current.length > 0)
-      maps.push(current);
-
-    return maps.map(this.buildSubMaps)
-  }
-
   buildMap(map: string[]): CrystalMaze {
     const width = map[0].length;
     const height = map.length;
@@ -125,42 +101,6 @@ export class DayTen extends AbstractDay {
     return { robotPositions, shelterLocations, maze, width };
   }
 
-  buildSubMaps(map: string[]): BroadcastMaze[] {
-    const mazeGroup: BroadcastMaze[] = [];
-    const robotCount = countCharacterOccurance(map[1], '@');
-    const subMapWidth = map[map.length - 2].indexOf('S') + 2;
-
-    for (let index = 0; index < robotCount; index++) {
-      const offset = index * subMapWidth - index;
-      const maze: boolean[][] = Array.from({ length: map.length },
-        () => Array<boolean>(subMapWidth).fill(false));
-
-      let robotPosition = { x: 1, y: 1 };
-      let shelterLocation = { x: -1, y: -1 };
-
-      for (let y = 0; y < map.length; y++)
-        for (let x = 0; x < subMapWidth; x++) {
-          switch (map[y][x + offset]) {
-            case '@':
-              robotPosition = { x, y };
-              maze[y][x] = true;
-              break;
-            case '.':
-              maze[y][x] = true;
-              break;
-            case 'S':
-              shelterLocation = { x, y };
-              maze[y][x] = true;
-              break;
-            default:
-              break;
-          }
-        }
-      mazeGroup.push({ robotPosition, shelterLocation, maze });
-    }
-    return mazeGroup;
-  }
-
   moveToShelter(maze: CrystalMaze): number {
     let distance = 0;
     for (let index = 0; index < maze.robotPositions.length; index++) {
@@ -169,54 +109,90 @@ export class DayTen extends AbstractDay {
     return distance;
   }
 
-  broadcastToShelter(mazeGroup: BroadcastMaze[]): bigint {
-    const dimensions = mazeGroup[0].maze.getDimensions();
+  broadcastToShelter(maze: CrystalMaze): number {
+    const start = Int32Array.from(maze.robotPositions);
+    const goalkey = Int32Array.from(maze.shelterLocations).join(',');
+    const seedDistances = zip(maze.robotPositions, maze.shelterLocations).map((zipped) => this.checkPath(maze, zipped[0], zipped[1]));
 
-    const encodePosition = (point: Point, index: number) => {
-      return BigInt(point.y * dimensions.x + point.x) * places[index];
+    const heuristic = (source: Int32Array): number => {
+      let worst = 0;
+      for (const s of source) {
+        const distance = seedDistances[s];
+        if (distance > worst)
+          worst = distance;
+      }
+      return worst;
     }
-    const decode = (value: bigint, index: number): Point => {
-      const X = BigInt(dimensions.x);
-      const c = BigInt(value / places[index]) % K;
-      const y = c / X;
-      const x = c % X
-      return { x: Number(x), y: Number(y) };
-    }
 
-    const K = BigInt(dimensions.x * dimensions.y);
-    const places = mazeGroup.map<bigint>((_, c) => (K ** BigInt(c)) as unknown as bigint);
-    const startKey = mazeGroup.reduce((value, group, i) => value + encodePosition(group.robotPosition, i), 0n);
-    const goals = mazeGroup.reduce((value, group, i) => value + encodePosition(group.shelterLocation, i), 0n);
+    const bestG = new Map<string, number>();
+    const priorityQ = new BinaryHeap<{ f: number, g: number, state: Int32Array }>();
+    const startKey = start.join(',');
 
-    const queue: bigint[] = [startKey];
-    const distances = new Map<bigint, bigint>([[startKey, 0n]]);
-    let queueIndex = 0;
+    bestG.set(startKey, 0);
+    priorityQ.push({ f: heuristic(start), g: 0, state: start });
 
-    while (queueIndex < queue.length) {
-      const key = queue[queueIndex];
-      queueIndex++;
+    while (priorityQ.size > 0) {
+      const current = priorityQ.pop()!;
+      const currentKey = current.state.join(',');
 
-      if (key === goals)
-        return distances.get(key)!;
+      if (current.g !== bestG.get(currentKey))
+        continue;
 
-      const decodedPoints = range(mazeGroup.length).map((_, i) => decode(key, i))
+      if (goalkey === currentKey)
+        return current.g;
+
+      const nextG = current.g + 1;
+
       for (const dir of ['D', 'R', 'U', 'L'] as const) {
         const delta = DirectionOffsets[dir];
-        const nextPositions = decodedPoints.map((point, i) => {
-          const newPos = { x: point.x + delta.x, y: point.y + delta.y };
-          return mazeGroup[i].maze[newPos.y][newPos.x] ? newPos : point;
-        });
+        const nextState = this.nextStep(current.state, delta.x, delta.y, maze);
+        const nextKey = nextState.join(',');
+        const previous = bestG.get(nextKey);
 
-        const nextKey = nextPositions.reduce((value, group, i) => value + encodePosition(group, i), 0n);
-        if (nextKey === key)
-          continue;
-        if (!distances.has(nextKey)) {
-          distances.set(nextKey, distances.get(key)! + 1n);
-          queue.push(nextKey);
+        if (previous === undefined || nextG < previous) {
+          bestG.set(nextKey, nextG);
+          priorityQ.push({ f: nextG + heuristic(nextState), g: nextG, state: nextState });
         }
       }
     }
-    return -1n;
+    throw new Error("No broadcast solution found");
+  }
+
+  nextStep(state: Int32Array, dx: number, dy: number, mazeDef: CrystalMaze): Int32Array {
+    const width = mazeDef.width;
+    const size = state.length;
+    const maze = mazeDef.maze;
+    const order = Array.from({ length: size }, (_, i) => i);
+
+    order.sort((a, b) => {
+      const ax = state[a] % width;
+      const ay = (state[a] - ax) / width;
+      const bx = state[b] % width;
+      const by = (state[b] - ax) / width;
+      return bx * dx + by * dy - (ax * dx + ay * dy);
+    });
+
+    const next = new Int32Array(size);
+    const occupied = new Set<number>();
+
+    for (const index of order) {
+      const pos = state[index];
+      const x = pos % width;
+      const y = (pos - x) / width;
+      const nextX = x + dx;
+      const nextY = y + dy;
+      const target = nextY * width + nextX;
+
+      if (maze[target] && !occupied.has(target)) {
+        next[index] = target;
+        occupied.add(target);
+      }
+      else {
+        next[index] = pos;
+        occupied.add(pos);
+      }
+    }
+    return next;
   }
 
   checkPath(maze: CrystalMaze, robotStart: number, shelter: number): number {
