@@ -221,89 +221,37 @@ export class DayTen extends AbstractDay {
     return this.shortestPath({ x: cx, y: cy }, { x: sx, y: sy }, walkable);
   }
 
-  dijkstra(node: Point, pathNodes: Point[]): { curr: Point, distance: number, previous: Point | null }[] {
-    const uniqueNodes = new Map<string, Point>();
-    for (const point of [...pathNodes, node])
-      uniqueNodes.set(pointToString(point), point);
-
-    const distances = new Map<string, number>();
-    const previous = new Map<string, Point | null>();
-    const unvisited = new Set(uniqueNodes.keys());
-    for (const key of uniqueNodes.keys()) {
-      distances.set(key, Infinity);
-      previous.set(key, null);
-    }
-
-    const startKey = pointToString(node);
-    distances.set(startKey, 0);
-
-    while (unvisited.size > 0) {
-      let currentKey: string | undefined;
-      let currentDistance = Infinity;
-      for (const key of unvisited) {
-        const distance = distances.get(key) ?? Infinity;
-        if (distance < currentDistance) {
-          currentKey = key;
-          currentDistance = distance;
-        }
-      }
-
-      if (currentKey === undefined)
-        break;
-
-      unvisited.delete(currentKey);
-      if (currentDistance === Infinity)
-        break;
-
-      const current = uniqueNodes.get(currentKey);
-      if (!current)
-        continue;
-
-      for (const [neighborKey, neighbor] of uniqueNodes) {
-        if (!unvisited.has(neighborKey))
-          continue;
-        if (Math.abs(current.x - neighbor.x) + Math.abs(current.y - neighbor.y) !== 1)
-          continue;
-
-        const candidateDistance = currentDistance + 1;
-        if (candidateDistance < (distances.get(neighborKey) ?? Infinity)) {
-          distances.set(neighborKey, candidateDistance);
-          previous.set(neighborKey, current);
-        }
-      }
-    }
-
-    return [...uniqueNodes.keys()].map((key) => ({
-      curr: uniqueNodes.get(key)!,
-      distance: distances.get(key) ?? Infinity,
-      previous: previous.get(key) ?? null
-    }));
-  }
-
   shortestPath(start: Point, end: Point, walkable: Point[]): number {
-    const nodes = this.dijkstra(start, walkable);
+    const startKey = pointToString(start);
     const endKey = pointToString(end);
-    const endResult = nodes.find(({ curr }) => pointToString(curr) === endKey);
-    if (!endResult || endResult.distance === -1)
+    const walkableKeys = new Set(walkable.map(pointToString));
+
+    if (!walkableKeys.has(startKey) || !walkableKeys.has(endKey))
       return -1;
 
-    const path: Point[] = [];
-    let current: Point | null = endResult.curr;
-    const visited = new Set<string>();
-    while (current) {
-      const key = pointToString(current);
-      if (visited.has(key))
-        return -1;
-      visited.add(key);
-      path.unshift(current);
-      if (key === pointToString(start))
-        break;
-      current = nodes.find(({ curr }) => pointToString(curr) === key)?.previous ?? null;
+    if (startKey === endKey)
+      return 0;
+
+    const queue: { point: Point, distance: number }[] = [{ point: start, distance: 0 }];
+    const visited = new Set([startKey]);
+
+    for (const { point, distance } of queue) {
+      for (const offset of Object.values(DirectionOffsets)) {
+        const neighbor = { x: point.x + offset.x, y: point.y + offset.y };
+        const neighborKey = pointToString(neighbor);
+
+        if (!walkableKeys.has(neighborKey) || visited.has(neighborKey))
+          continue;
+
+        const neighborDistance = distance + 1;
+        if (neighborKey === endKey)
+          return neighborDistance;
+
+        visited.add(neighborKey);
+        queue.push({ point: neighbor, distance: neighborDistance });
+      }
     }
 
-    if (pointToString(path[0]) !== pointToString(start))
-      return -1;
-
-    return endResult.distance;
+    return -1;
   }
 }
