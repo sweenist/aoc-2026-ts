@@ -92,6 +92,11 @@ export class StackSet<T> implements Iterable<T> {
 
 export class BinaryHeap<T extends { f: number }> {
   private items: T[] = [];
+  private readonly compare: (a: T, b: T) => number;
+
+  constructor(compare: (a: T, b: T) => number = (a, b) => a.f - b.f) {
+    this.compare = compare;
+  }
 
   get size() {
     return this.items.length;
@@ -103,7 +108,7 @@ export class BinaryHeap<T extends { f: number }> {
     let i = items.length - 1;
     while (i > 0) {
       const median = (i - 1) >> 1;
-      if (items[median].f <= items[i].f)
+      if (this.compare(items[median], items[i]) <= 0)
         break;
       [items[median], items[i]] = [items[i], items[median]];
       i = median;
@@ -127,9 +132,9 @@ export class BinaryHeap<T extends { f: number }> {
         const right = left + 1;
         let smallest = index;
 
-        if (left < n && items[left].f < items[smallest].f)
+        if (left < n && this.compare(items[left], items[smallest]) < 0)
           smallest = left;
-        if (right < n && items[right].f < items[smallest].f)
+        if (right < n && this.compare(items[right], items[smallest]) < 0)
           smallest = right;
         if (smallest === index)
           break;

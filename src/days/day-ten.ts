@@ -1,7 +1,6 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example, Point } from '../types.ts';
 import { pointDelta, pointToString, shiftPoint } from '../utils.ts';
-import { zip } from 'es-toolkit';
 import { BinaryHeap } from '../extensions/array-extensions.ts';
 
 type CrystalMaze = {
@@ -113,7 +112,7 @@ export class DayTen extends AbstractDay {
 
   broadcastToShelter(maze: CrystalMaze): number {
     const start = Int32Array.from(maze.robotPositions);
-    const seedDistances = zip(maze.robotPositions, maze.shelterLocations).map((zipped) => this.checkPath(maze, zipped[0], zipped[1]));
+    const shelterDistanceMaps = maze.shelterLocations.map((shelter) => this.distanceMap(maze, shelter));
 
     const makeKey = (arr: Int32Array): string => {
       return arr.join(',');
@@ -121,8 +120,10 @@ export class DayTen extends AbstractDay {
 
     const heuristic = (source: Int32Array): number => {
       let maxDistance = 0;
-      for (const s of source) {
-        const distance = seedDistances[s];
+      for (let robotIndex = 0; robotIndex < source.length; robotIndex++) {
+        const distance = shelterDistanceMaps[robotIndex][source[robotIndex]];
+        if (distance < 0)
+          throw new Error(`Robot ${robotIndex} cannot reach shelter ${robotIndex}`);
         if (distance > maxDistance)
           maxDistance = distance;
       }
@@ -130,7 +131,10 @@ export class DayTen extends AbstractDay {
     }
 
     const bestG = new Map<string, number>();
-    const priorityQ = new BinaryHeap<{ f: number, g: number, key: string, state: Int32Array }>();
+    const priorityQ = new BinaryHeap<{ f: number, g: number, key: string, state: Int32Array }>((a, b) =>
+      a.f - b.f
+      || b.g - a.g
+      || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
     const startKey = makeKey(start)
 
     bestG.set(startKey, 0);
@@ -161,6 +165,34 @@ export class DayTen extends AbstractDay {
       }
     }
     throw new Error("No broadcast solution found");
+  }
+
+  distanceMap(mazeDef: CrystalMaze, start: number): Int32Array {
+    const distances = new Int32Array(mazeDef.maze.length);
+    distances.fill(-1);
+    distances[start] = 0;
+
+    const queue = [start];
+    for (const position of queue) {
+      const x = position % mazeDef.width;
+      const y = (position - x) / mazeDef.width;
+
+      for (const offset of Object.values(DirectionOffsets)) {
+        const nextX = x + offset.x;
+        const nextY = y + offset.y;
+        if (nextX < 0 || nextX >= mazeDef.width || nextY < 0 || nextY >= mazeDef.height)
+          continue;
+
+        const next = nextY * mazeDef.width + nextX;
+        if (!mazeDef.maze[next] || distances[next] >= 0)
+          continue;
+
+        distances[next] = distances[position] + 1;
+        queue.push(next);
+      }
+    }
+
+    return distances;
   }
 
   nextStep(state: Int32Array, dx: number, dy: number, mazeDef: CrystalMaze): Int32Array {
