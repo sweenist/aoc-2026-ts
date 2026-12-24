@@ -2,6 +2,7 @@ import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example, Point } from '../types.ts';
 import { countCharacterOccurance, pointDelta, pointToString, shiftPoint } from '../utils.ts';
 import { range } from 'es-toolkit';
+import { reverse } from 'es-toolkit/compat';
 
 type CrystalMaze = {
   robotPositions: Point[];
@@ -175,7 +176,6 @@ export class DayTen extends AbstractDay {
     }
     const decode = (value: bigint, index: number): Point => {
       const X = BigInt(dimensions.x);
-      //return rowMajor Order. bigint naturally rounds toward zero
       const c = BigInt(value / places[index]) % K;
       const y = c / X;
       const x = c % X
@@ -192,14 +192,13 @@ export class DayTen extends AbstractDay {
     let queueIndex = 0;
 
     while (queueIndex < queue.length) {
-      const encodedPositions = queue[queueIndex];
+      const key = queue[queueIndex];
       queueIndex++;
-      const key = encodedPositions;
 
-      if (encodedPositions === goals)
+      if (key === goals)
         return distances.get(key)!;
 
-      const decodedPoints = range(mazeGroup.length).map((_, i) => decode(encodedPositions, i))
+      const decodedPoints = range(mazeGroup.length).map((_, i) => decode(key, i))
       for (const dir of ['D', 'R', 'U', 'L'] as const) {
         const delta = DirectionOffsets[dir];
         const nextPositions = decodedPoints.map((point, i) => {
@@ -208,6 +207,8 @@ export class DayTen extends AbstractDay {
         });
 
         const nextKey = nextPositions.reduce((value, group, i) => value + encodePosition(group, i), 0n);
+        if (nextKey === key)
+          continue;
         if (!distances.has(nextKey)) {
           distances.set(nextKey, distances.get(key)! + 1n);
           queue.push(nextKey);
