@@ -1,6 +1,6 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Example, Point } from '../types.ts';
-import { halfDistance, log, shiftPoint } from '../utils.ts';
+import { halfDistance, log, pointDelta, shiftPoint } from '../utils.ts';
 import { compact } from 'es-toolkit';
 
 interface LocationParams {
@@ -149,12 +149,8 @@ export class DaySeven extends AbstractDay {
     const checkedVariables = new Set<string>();
     this.search(variable, instructions, equations, checkedVariables);
 
-    // console.info(`${[...equations].join('\n')}`, equations.size)
-
     const instructionSubSet = instructions.filter((inst) => equations.has(inst.source));
-    console.info(`${instructionSubSet.filter((inst) => inst.location !== undefined).map((inst) => `${inst.coefficient}=${inst.location!.x},${inst.location!.y}`).join('\n')}`)
-
-    return;
+    return this.algebra(variable, instructionSubSet, new Set<string>());
   }
 
   search(coefficient: string, instructions: LocationInstructions[], equationSet: Set<string>, variableSet: Set<string>) {
@@ -171,5 +167,75 @@ export class DaySeven extends AbstractDay {
       for (const nextVar of equation.getOtherCoefficients(coefficient))
         this.search(nextVar, instructions, equationSet, variableSet);
     }
+  }
+
+  algebra(variable: string, instructions: LocationInstructions[], prevSource: Set<string>): Point | undefined {
+    const candidates = instructions.filter((x) => x.coefficient === variable || x.hasComponent(variable));
+    for (const instruction of candidates) {
+      if (prevSource.has(instruction.source))
+        continue;
+
+      let component: AlgebraPart;
+      component = instruction.getComponent(variable);
+
+      prevSource.add(instruction.source);
+      if (!instruction)
+        throw new Error(`Instruction not valued ${variable}`);
+      console.info(`Processing ${variable} from ${instruction.source} of ${component}`);
+
+      switch (component) {
+        case 'ID':
+          if (instruction.location)
+            return instruction.location;
+          else if (instruction.offset && instruction.offsetTarget) {
+            const targetValue = this.algebra(instruction.offsetTarget, instructions, prevSource)!;
+            if (targetValue === undefined)
+              break;
+            instruction.location = shiftPoint(targetValue, instruction.offset);
+            return instruction.location;
+          }
+          else if (instruction.betweenA && instruction.betweenB) {
+            const aValue = this.algebra(instruction.betweenA, instructions, prevSource)!;
+            const bValue = this.algebra(instruction.betweenB, instructions, prevSource)!;
+            if (aValue === undefined || bValue === undefined)
+              break;
+            instruction.location = halfDistance(aValue, bValue);
+            return instruction.location;
+          }
+          else {
+            throw new Error(`Instruction ${instruction.coefficient} was jank`);
+          }
+        case 'Offset':
+          if (instruction.location)
+            return instruction.location;
+          else if (instruction.offset) {
+            const targetValue = this.algebra(instruction.coefficient, instructions, prevSource)!;
+            if (!targetValue)
+              break;
+            instruction.location = pointDelta(targetValue, instruction.offset!);
+            return instruction.location;
+          }
+          else {
+            throw new Error(`${variable} in Offset but had ${instruction.betweenA} and ${instruction.betweenA}`)
+          }
+        case 'A':
+        case 'B':
+          if (instruction.location)
+            return instruction.location;
+          else if (instruction.betweenA && instruction.betweenB) {
+            const betweenValue = this.algebra(instruction.coefficient, instructions, prevSource);
+            const outerValue = this.algebra(component === 'A' ? instruction.betweenB : instruction.betweenA, instructions, prevSource);
+            if (outerValue === undefined || betweenValue === undefined)
+              break;
+            const halfDistance = pointDelta(outerValue, betweenValue);
+            instruction.location = pointDelta(betweenValue, halfDistance);
+            return instruction.location;
+          }
+          else {
+            throw new Error(`${variable} in Between mode but had ${instruction.offset} and ${instruction.offsetTarget}`)
+          }
+      }
+    }
+    log.warn(`\tparsed all candidates: ${candidates.map((inst) => `${variable}=>${inst.source}`).join('\n\t\t')}`);
   }
 }
