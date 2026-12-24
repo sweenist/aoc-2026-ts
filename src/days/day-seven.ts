@@ -1,6 +1,7 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Example, Point } from '../types.ts';
-import { halfDistance, log, pointDelta, shiftPoint } from '../utils.ts';
+import { halfDistance, log, shiftPoint } from '../utils.ts';
+import { compact } from 'es-toolkit';
 
 interface LocationParams {
   coefficient: string,
@@ -35,6 +36,19 @@ class LocationInstructions {
 
   hasComponent(component: string): boolean {
     return this.offsetTarget === component || this.betweenA === component || this.betweenB === component;
+  }
+
+  getOtherCoefficients(component: string): string[] {
+    if (this.coefficient === component)
+      return compact([this.betweenA, this.betweenB, this.offsetTarget]);
+    else if (this.betweenA === component)
+      return [this.coefficient, this.betweenB!];
+    else if (this.betweenB === component)
+      return [this.coefficient, this.betweenA!];
+    else if (this.offsetTarget === component)
+      return [this.coefficient];
+    else
+      throw new Error('No coefficient to find');
   }
 
   getComponent(part: string): AlgebraPart {
@@ -131,7 +145,31 @@ export class DaySeven extends AbstractDay {
   }
 
   solvePart2(variable: string, instructions: LocationInstructions[]): Point | undefined {
-    const candidates = instructions.filter((x) => x.coefficient === variable || x.hasComponent(variable));
+    const equations = new Set<string>();
+    const checkedVariables = new Set<string>();
+    this.search(variable, instructions, equations, checkedVariables);
+
+    // console.info(`${[...equations].join('\n')}`, equations.size)
+
+    const instructionSubSet = instructions.filter((inst) => equations.has(inst.source));
+    console.info(`${instructionSubSet.filter((inst) => inst.location !== undefined).map((inst) => `${inst.coefficient}=${inst.location!.x},${inst.location!.y}`).join('\n')}`)
+
     return;
+  }
+
+  search(coefficient: string, instructions: LocationInstructions[], equationSet: Set<string>, variableSet: Set<string>) {
+    if (variableSet.has(coefficient))
+      return;
+    variableSet.add(coefficient);
+
+    const equations = instructions.filter((x) => x.coefficient === coefficient || x.hasComponent(coefficient))!;
+    for (const equation of equations) {
+      if (equationSet.has(equation.source))
+        continue
+      equationSet.add(equation.source);
+
+      for (const nextVar of equation.getOtherCoefficients(coefficient))
+        this.search(nextVar, instructions, equationSet, variableSet);
+    }
   }
 }
