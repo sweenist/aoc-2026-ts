@@ -4,9 +4,10 @@ import { countCharacterOccurance, pointDelta, pointToString, shiftPoint } from '
 import { range } from 'es-toolkit';
 
 type CrystalMaze = {
-  robotPositions: Point[];
-  shelterLocations: Point[];
-  maze: boolean[][];
+  robotPositions: number[];
+  shelterLocations: number[];
+  maze: Uint8Array;
+  width: number;
 }
 
 type BroadcastMaze = {
@@ -95,30 +96,33 @@ export class DayTen extends AbstractDay {
   }
 
   buildMap(map: string[]): CrystalMaze {
-    const robotPositions: Point[] = [];
-    const shelterLocations: Point[] = [];
-    const maze: boolean[][] = Array.from({ length: map.length },
-      () => Array<boolean>(map[0].length).fill(false));
+    const width = map[0].length;
+    const height = map.length;
+    const size = width * height;
+    const robotPositions: number[] = [];
+    const shelterLocations: number[] = [];
+    const maze = new Uint8Array(size);
 
     for (let y = 0; y < map.length; y++)
       for (let x = 0; x < map[0].length; x++) {
+        const index = width * y + x;
         switch (map[y][x]) {
           case '@':
-            robotPositions.push({ x, y });
-            maze[y][x] = true;
+            robotPositions.push(index);
+            maze[index] = 1;
             break;
           case '.':
-            maze[y][x] = true;
+            maze[index] = 1;
             break;
           case 'S':
-            shelterLocations.push({ x, y });
-            maze[y][x] = true;
+            shelterLocations.push(index);
+            maze[index] = 1;
             break;
           default:
             break;
         }
       }
-    return { robotPositions, shelterLocations, maze };
+    return { robotPositions, shelterLocations, maze, width };
   }
 
   buildSubMaps(map: string[]): BroadcastMaze[] {
@@ -215,17 +219,23 @@ export class DayTen extends AbstractDay {
     return -1n;
   }
 
-  checkPath(maze: CrystalMaze, robotStart: Point, shelter: Point): number {
+  checkPath(maze: CrystalMaze, robotStart: number, shelter: number): number {
     const delta = { x: 1, y: 1 };
-    const frameCorners = { start: pointDelta(robotStart, delta), end: shiftPoint(shelter, delta) };
+    const cx = robotStart % maze.width;
+    const cy = (robotStart - cx) / maze.width;
+    const sx = shelter % maze.width;
+    const sy = (shelter - sx) / maze.width;
+
+    const frameCorners = { start: pointDelta({ x: cx, y: cy }, delta), end: shiftPoint({ x: sx, y: sy }, delta) };
     const walkable: Point[] = [];
     for (let y = frameCorners.start.y; y < frameCorners.end.y; y++)
       for (let x = frameCorners.start.x; x < frameCorners.end.x; x++) {
-        if (maze.maze[y][x])
+        const index = y * maze.width + x;
+        if (maze.maze[index])
           walkable.push({ x, y });
       }
 
-    return this.shortestPath(robotStart, shelter, walkable);
+    return this.shortestPath({ x: cx, y: cy }, { x: sx, y: sy }, walkable);
   }
 
   dijkstra(node: Point, pathNodes: Point[]): { curr: Point, distance: number, previous: Point | null }[] {
