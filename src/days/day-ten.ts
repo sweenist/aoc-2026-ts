@@ -9,6 +9,7 @@ type CrystalMaze = {
   shelterLocations: number[];
   maze: Uint8Array;
   width: number;
+  height: number;
 }
 
 type Directions = 'D' | 'R' | 'U' | 'L';
@@ -99,7 +100,7 @@ export class DayTen extends AbstractDay {
             break;
         }
       }
-    return { robotPositions, shelterLocations, maze, width };
+    return { robotPositions, shelterLocations, maze, width, height };
   }
 
   moveToShelter(maze: CrystalMaze): number {
@@ -112,8 +113,11 @@ export class DayTen extends AbstractDay {
 
   broadcastToShelter(maze: CrystalMaze): number {
     const start = Int32Array.from(maze.robotPositions);
-    const goalkey = Int32Array.from(maze.shelterLocations).join(',');
     const seedDistances = zip(maze.robotPositions, maze.shelterLocations).map((zipped) => this.checkPath(maze, zipped[0], zipped[1]));
+
+    const makeKey = (arr: Int32Array): bigint => {
+      return BigInt(arr.join(''));
+    }
 
     const heuristic = (source: Int32Array): number => {
       let worst = 0;
@@ -125,16 +129,17 @@ export class DayTen extends AbstractDay {
       return worst;
     }
 
-    const bestG = new Map<string, number>();
+    const bestG = new Map<bigint, number>();
     const priorityQ = new BinaryHeap<{ f: number, g: number, state: Int32Array }>();
-    const startKey = start.join(',');
+    const startKey = makeKey(start)
 
     bestG.set(startKey, 0);
     priorityQ.push({ f: heuristic(start), g: 0, state: start });
+    const goalkey = makeKey(Int32Array.from(maze.shelterLocations));
 
     while (priorityQ.size > 0) {
       const current = priorityQ.pop()!;
-      const currentKey = current.state.join(',');
+      const currentKey = makeKey(current.state);
 
       if (current.g !== bestG.get(currentKey))
         continue;
@@ -147,7 +152,7 @@ export class DayTen extends AbstractDay {
       for (const dir of ['D', 'R', 'U', 'L'] as const) {
         const delta = DirectionOffsets[dir];
         const nextState = this.nextStep(current.state, delta.x, delta.y, maze);
-        const nextKey = nextState.join(',');
+        const nextKey = makeKey(nextState);
         const previous = bestG.get(nextKey);
 
         if (previous === undefined || nextG < previous) {
@@ -160,16 +165,15 @@ export class DayTen extends AbstractDay {
   }
 
   nextStep(state: Int32Array, dx: number, dy: number, mazeDef: CrystalMaze): Int32Array {
-    const width = mazeDef.width;
+    const { width, height, maze } = mazeDef;
     const size = state.length;
-    const maze = mazeDef.maze;
     const order = Array.from({ length: size }, (_, i) => i);
 
     order.sort((a, b) => {
       const ax = state[a] % width;
       const ay = (state[a] - ax) / width;
       const bx = state[b] % width;
-      const by = (state[b] - ax) / width;
+      const by = (state[b] - bx) / width;
       return bx * dx + by * dy - (ax * dx + ay * dy);
     });
 
@@ -182,7 +186,8 @@ export class DayTen extends AbstractDay {
       const y = (pos - x) / width;
       const nextX = x + dx;
       const nextY = y + dy;
-      const target = nextY * width + nextX;
+      const target = nextX >= 0 && nextX < width && nextY >= 0 && nextY < height
+        ? nextY * width + nextX : pos;
 
       if (maze[target] && !occupied.has(target)) {
         next[index] = target;
