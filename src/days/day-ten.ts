@@ -2,7 +2,6 @@ import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example, Point } from '../types.ts';
 import { countCharacterOccurance, pointDelta, pointToString, shiftPoint } from '../utils.ts';
 import { range } from 'es-toolkit';
-import { reverse } from 'es-toolkit/compat';
 
 type CrystalMaze = {
   robotPositions: Point[];
@@ -25,8 +24,6 @@ const DirectionOffsets: Record<Directions, Point> = {
   U: { x: 0, y: -1 },
   L: { x: -1, y: 0 }
 };
-
-type Path = { path: Point[], distance: number };
 
 export class DayTen extends AbstractDay {
 
@@ -163,7 +160,7 @@ export class DayTen extends AbstractDay {
   moveToShelter(maze: CrystalMaze): number {
     let distance = 0;
     for (let index = 0; index < maze.robotPositions.length; index++) {
-      distance += this.checkPath(maze, maze.robotPositions[index], maze.shelterLocations[index]).distance;
+      distance += this.checkPath(maze, maze.robotPositions[index], maze.shelterLocations[index]);
     }
     return distance;
   }
@@ -218,7 +215,7 @@ export class DayTen extends AbstractDay {
     return -1n;
   }
 
-  checkPath(maze: CrystalMaze, robotStart: Point, shelter: Point): Path {
+  checkPath(maze: CrystalMaze, robotStart: Point, shelter: Point): number {
     const delta = { x: 1, y: 1 };
     const frameCorners = { start: pointDelta(robotStart, delta), end: shiftPoint(shelter, delta) };
     const walkable: Point[] = [];
@@ -228,7 +225,7 @@ export class DayTen extends AbstractDay {
           walkable.push({ x, y });
       }
 
-    return (this.shortestPath(robotStart, shelter, walkable))
+    return this.shortestPath(robotStart, shelter, walkable);
   }
 
   dijkstra(node: Point, pathNodes: Point[]): { curr: Point, distance: number, previous: Point | null }[] {
@@ -290,12 +287,12 @@ export class DayTen extends AbstractDay {
     }));
   }
 
-  shortestPath(start: Point, end: Point, walkable: Point[]): Path {
+  shortestPath(start: Point, end: Point, walkable: Point[]): number {
     const nodes = this.dijkstra(start, walkable);
     const endKey = pointToString(end);
     const endResult = nodes.find(({ curr }) => pointToString(curr) === endKey);
-    if (!endResult || endResult.distance === Infinity)
-      return { path: [], distance: Infinity };
+    if (!endResult || endResult.distance === -1)
+      return -1;
 
     const path: Point[] = [];
     let current: Point | null = endResult.curr;
@@ -303,7 +300,7 @@ export class DayTen extends AbstractDay {
     while (current) {
       const key = pointToString(current);
       if (visited.has(key))
-        return { path: [], distance: Infinity };
+        return -1;
       visited.add(key);
       path.unshift(current);
       if (key === pointToString(start))
@@ -312,8 +309,8 @@ export class DayTen extends AbstractDay {
     }
 
     if (pointToString(path[0]) !== pointToString(start))
-      return { path: [], distance: Infinity };
+      return -1;
 
-    return { path, distance: endResult.distance };
+    return endResult.distance;
   }
 }
