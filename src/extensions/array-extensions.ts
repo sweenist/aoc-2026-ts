@@ -89,3 +89,55 @@ export class StackSet<T> implements Iterable<T> {
     }
   }
 }
+
+export class BinaryHeap<T extends { f: number }> {
+  private items: T[] = [];
+
+  get size() {
+    return this.items.length;
+  }
+
+  push(item: T) {
+    const items = this.items;
+    items.push(item);
+    let i = items.length - 1;
+    while (i > 0) {
+      const median = (i - 1) >> 1;
+      if (items[median].f <= items[i].f)
+        break;
+      [items[median], items[i]] = [items[i], items[median]];
+      i = median;
+    }
+  }
+
+  pop(): T | undefined {
+    const items = this.items;
+    if (items.length === 0)
+      return;
+
+    const top = items[0];
+    const bottom = items.pop()!;
+    if (items.length > 0) {
+      items[0] = bottom;
+      let index = 0;
+      const n = items.length;
+
+      while (true) {
+        const left = (index << 1) + 1;
+        const right = left + 1;
+        let smallest = index;
+
+        if (left < n && items[left].f < items[smallest].f)
+          smallest = left;
+        if (right < n && items[right].f < items[smallest].f)
+          smallest = right;
+        if (smallest === index)
+          break;
+
+        [items[index], items[smallest]] = [items[smallest], items[index]];
+        index = smallest;
+      }
+    }
+    return top;
+  }
+}
