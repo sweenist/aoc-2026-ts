@@ -273,6 +273,24 @@ export class DaySeven extends AbstractDay {
       }
     }
 
+    for (let _ = 0; _ < 7; _++) {
+      this.solve(instructionSubSet, processed);
+    }
     console.info(`Locations: ${instructionSubSet.filter((x) => x.location !== undefined).map((s) => `${s.source} => ${s.location?.x}, ${s.location?.y}`).join('\n\t')}`, instructionSubSet.filter((x) => x.location !== undefined).length);
+
+    // console.info(`Betweens:\n\t${instructionSubSet.filter((x) => typeof x.betweenA === 'object' || typeof x.betweenB === 'object').map((x) => `${x.source} A: ${typeof x.betweenA === 'object' ? `${x.betweenA.x},${x.betweenA.y}` : x.betweenA} B: ${typeof x.betweenB === 'object' ? `${x.betweenB.x},${x.betweenB.y}` : x.betweenB}`).join('\n\t')}`);
+  }
+
+  solve(instructionSubSet: LinearAlgebra[], processed: Set<string>) {
+    const known = instructionSubSet.filter((inst) => inst.location !== undefined)
+      .filter((x) => !processed.has(x.source));
+
+    for (const solved of known) {
+      processed.add(solved.source);
+      for (const modified of instructionSubSet
+        .filter((inst) => inst.hasComponent(solved.coefficient) && inst.location === undefined)) {
+        modified.setComponent(solved.coefficient, solved.location!);
+      }
+    }
   }
 }
