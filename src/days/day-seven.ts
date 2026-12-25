@@ -1,6 +1,6 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Example, Point } from '../types.ts';
-import { halfDistance, log, pointDelta, shiftPoint } from '../utils.ts';
+import { halfDistance, log, shiftPoint } from '../utils.ts';
 import { compact } from 'es-toolkit';
 
 interface LocationParams {
@@ -65,18 +65,108 @@ class LocationInstructions {
   }
 }
 
+class LinearAlgebra {
+  constructor(source: string, params: LocationParams) {
+    this.coefficient = params.coefficient;
+    this.source = source;
+    this.location = params.location;
+    this.offset = params.offset;
+    this.betweenA = params.betweenA;
+    this.betweenB = params.betweenB;
+    this.offsetTarget = params.offsetTarget;
+  }
+
+  coefficient: string;
+  offset?: Point;
+  betweenA?: string | Point;
+  betweenB?: string | Point;
+  location?: Point;
+  offsetTarget?: string | Point;
+
+  source: string;
+
+  hasComponent(component: string): boolean {
+    return this.offsetTarget === component || this.betweenA === component || this.betweenB === component;
+  }
+
+  getComponent(part: string): AlgebraPart {
+    if (this.offsetTarget === part)
+      return 'Offset';
+    else if (this.betweenA === part)
+      return 'A';
+    else if (this.betweenB === part)
+      return 'B';
+    else if (this.coefficient === part)
+      return 'ID';
+    else
+      throw new Error(`${part} no exist here`);
+  }
+
+  setComponent(component: string, value: Point) {
+    const componentType = this.getComponent(component);
+    switch (componentType) {
+      case 'Offset':
+        this.offsetTarget = value;
+        break;
+      case 'A':
+        this.betweenA = value;
+        break;
+      case 'B':
+        this.betweenB = value;
+        break;
+      default:
+        console.info(`Was not able to modify ${component} with ${value.x},${value.y} => ${this.source}`)
+        break;
+    }
+    this.processModifications(componentType);
+  }
+
+  getOtherCoefficients(component: string): (string | Point)[] {
+    if (this.coefficient === component)
+      return compact([this.betweenA, this.betweenB, this.offsetTarget]);
+    else if (this.betweenA === component)
+      return [this.coefficient, this.betweenB!];
+    else if (this.betweenB === component)
+      return [this.coefficient, this.betweenA!];
+    else if (this.offsetTarget === component)
+      return [this.coefficient];
+    else
+      throw new Error('No coefficient to find');
+  }
+
+  private processModifications(component: AlgebraPart) {
+    switch (component) {
+      case 'Offset':
+        if (typeof this.offsetTarget === 'object')
+          this.location = shiftPoint(this.offset!, this.offsetTarget);
+        break;
+      case 'A':
+      case 'B':
+        if (typeof this.betweenA === 'object' && typeof this.betweenB === 'object') {
+          const location = shiftPoint(this.betweenA, this.betweenB);
+          this.location = { x: location.x / 2, y: location.y / 2 };
+        };
+        break;
+      default:
+        console.info(`Expected to modify ${this.source} with ${component}`);
+    }
+  }
+}
+
+type InstructionConstructor<T> = new (source: string, params: LocationParams) => T;
+
 export class DaySeven extends AbstractDay {
 
   override partOne(example: Example): Point {
     const lines = this.readFile<string[]>(7, example);
-    const instructions = this.processLines(lines);
+    const instructions = this.processLines<LocationInstructions>(LocationInstructions, lines);
 
     return this.dig('SHOVEL', instructions);
   }
 
   override partTwo(example: Example): Point {
     const lines = this.readFile<string[]>(7, example);
-    const instructions = this.processLines(lines);
+    const instructions = this.processLines<LinearAlgebra>(LinearAlgebra, lines);
 
     const result = this.solvePart2('X', instructions);
     if (typeof result === 'boolean')
@@ -84,23 +174,23 @@ export class DaySeven extends AbstractDay {
     return { x: 0, y: 0 };//result;
   }
 
-  processLines(input: string[]): LocationInstructions[] {
+  processLines<T extends LocationInstructions | LinearAlgebra>(Ctor: InstructionConstructor<T>, input: string[]): T[] {
     const knownPointRegex = new RegExp(/^([A-Z]+) is at (\d+),(\d+)$/);
     const betweenPointRegex = new RegExp(/^([A-Z]+) is between ([A-Z]+) and ([A-Z]+)$/);
     const offsetPointRegex = new RegExp(/^([A-Z]+) is ([+-]\d+),([+-]\d+) from ([A-Z]+)$/);
-    const instructions: LocationInstructions[] = [];
+    const instructions: T[] = [];
 
     for (const line of input) {
       const isKnown = line.match(knownPointRegex);
       if (isKnown)
-        instructions.push(new LocationInstructions(line, {
+        instructions.push(new Ctor(line, {
           coefficient: isKnown[1],
           location: { x: Number(isKnown[2]), y: Number(isKnown[3]) }
         }));
 
       const isBetween = line.match(betweenPointRegex);
       if (isBetween)
-        instructions.push(new LocationInstructions(line, {
+        instructions.push(new Ctor(line, {
           coefficient: isBetween[1],
           betweenA: isBetween[2],
           betweenB: isBetween[3],
@@ -108,7 +198,7 @@ export class DaySeven extends AbstractDay {
 
       const isOffset = line.match(offsetPointRegex);
       if (isOffset)
-        instructions.push(new LocationInstructions(line, {
+        instructions.push(new Ctor(line, {
           coefficient: isOffset[1],
           offset: { x: Number(isOffset[2]), y: Number(isOffset[3]) },
           offsetTarget: isOffset[4],
@@ -144,16 +234,17 @@ export class DaySeven extends AbstractDay {
     }
   }
 
-  solvePart2(variable: string, instructions: LocationInstructions[]): Point | undefined {
+  solvePart2(variable: string, instructions: LinearAlgebra[]): Point | undefined {
     const equations = new Set<string>();
     const checkedVariables = new Set<string>();
     this.search(variable, instructions, equations, checkedVariables);
 
     const instructionSubSet = instructions.filter((inst) => equations.has(inst.source));
-    return this.algebra(variable, instructionSubSet, new Set<string>());
+    this.linearSolvency(instructionSubSet);
+    return { x: 0, y: 0 }
   }
 
-  search(coefficient: string, instructions: LocationInstructions[], equationSet: Set<string>, variableSet: Set<string>) {
+  search(coefficient: string, instructions: LinearAlgebra[], equationSet: Set<string>, variableSet: Set<string>) {
     if (variableSet.has(coefficient))
       return;
     variableSet.add(coefficient);
@@ -165,77 +256,23 @@ export class DaySeven extends AbstractDay {
       equationSet.add(equation.source);
 
       for (const nextVar of equation.getOtherCoefficients(coefficient))
-        this.search(nextVar, instructions, equationSet, variableSet);
+        if (typeof nextVar === 'string')
+          this.search(nextVar, instructions, equationSet, variableSet);
     }
   }
 
-  algebra(variable: string, instructions: LocationInstructions[], prevSource: Set<string>): Point | undefined {
-    const candidates = instructions.filter((x) => x.coefficient === variable || x.hasComponent(variable));
-    for (const instruction of candidates) {
-      if (prevSource.has(instruction.source))
-        continue;
+  linearSolvency(instructionSubSet: LinearAlgebra[]) {
+    const known = instructionSubSet.filter((inst) => inst.location !== undefined);
+    const processed = new Set<string>();
 
-      let component: AlgebraPart;
-      component = instruction.getComponent(variable);
-
-      prevSource.add(instruction.source);
-      if (!instruction)
-        throw new Error(`Instruction not valued ${variable}`);
-      console.info(`Processing ${variable} from ${instruction.source} of ${component}`);
-
-      switch (component) {
-        case 'ID':
-          if (instruction.location)
-            return instruction.location;
-          else if (instruction.offset && instruction.offsetTarget) {
-            const targetValue = this.algebra(instruction.offsetTarget, instructions, prevSource)!;
-            if (targetValue === undefined)
-              break;
-            instruction.location = shiftPoint(targetValue, instruction.offset);
-            return instruction.location;
-          }
-          else if (instruction.betweenA && instruction.betweenB) {
-            const aValue = this.algebra(instruction.betweenA, instructions, prevSource)!;
-            const bValue = this.algebra(instruction.betweenB, instructions, prevSource)!;
-            if (aValue === undefined || bValue === undefined)
-              break;
-            instruction.location = halfDistance(aValue, bValue);
-            return instruction.location;
-          }
-          else {
-            throw new Error(`Instruction ${instruction.coefficient} was jank`);
-          }
-        case 'Offset':
-          if (instruction.location)
-            return instruction.location;
-          else if (instruction.offset) {
-            const targetValue = this.algebra(instruction.coefficient, instructions, prevSource)!;
-            if (!targetValue)
-              break;
-            instruction.location = pointDelta(targetValue, instruction.offset!);
-            return instruction.location;
-          }
-          else {
-            throw new Error(`${variable} in Offset but had ${instruction.betweenA} and ${instruction.betweenA}`)
-          }
-        case 'A':
-        case 'B':
-          if (instruction.location)
-            return instruction.location;
-          else if (instruction.betweenA && instruction.betweenB) {
-            const betweenValue = this.algebra(instruction.coefficient, instructions, prevSource);
-            const outerValue = this.algebra(component === 'A' ? instruction.betweenB : instruction.betweenA, instructions, prevSource);
-            if (outerValue === undefined || betweenValue === undefined)
-              break;
-            const halfDistance = pointDelta(outerValue, betweenValue);
-            instruction.location = pointDelta(betweenValue, halfDistance);
-            return instruction.location;
-          }
-          else {
-            throw new Error(`${variable} in Between mode but had ${instruction.offset} and ${instruction.offsetTarget}`)
-          }
+    for (const solved of known) {
+      processed.add(solved.source);
+      for (const modified of instructionSubSet
+        .filter((inst) => inst.hasComponent(solved.coefficient) && inst.location === undefined)) {
+        modified.setComponent(solved.coefficient, solved.location!);
       }
     }
-    log.warn(`\tparsed all candidates: ${candidates.map((inst) => `${variable}=>${inst.source}`).join('\n\t\t')}`);
+
+    console.info(`Locations: ${instructionSubSet.filter((x) => x.location !== undefined).map((s) => `${s.source} => ${s.location?.x}, ${s.location?.y}`).join('\n\t')}`, instructionSubSet.filter((x) => x.location !== undefined).length);
   }
 }
