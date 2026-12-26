@@ -146,13 +146,12 @@ class LinearAlgebra {
   private processModifications(component: AlgebraPart) {
     switch (component) {
       case 'Offset':
-        if (typeof this.offsetTarget === 'object')
-          this.location = shiftPoint(this.offset!, this.offsetTarget);
+        this.location = shiftPoint(this.offset!, this.offsetResult!);
         break;
       case 'A':
       case 'B':
-        if (typeof this.betweenA === 'object' && typeof this.betweenB === 'object') {
-          const location = shiftPoint(this.betweenA, this.betweenB);
+        if (this.aValue && this.bValue) {
+          const location = shiftPoint(this.aValue, this.bValue);
           this.location = { x: location.x / 2, y: location.y / 2 };
         };
         break;
@@ -292,8 +291,9 @@ export class DaySeven extends AbstractDay {
       for (const modified of instructionSubSet
         .filter((inst) => inst.hasComponent(solved.coefficient) && inst.location === undefined)) {
         modified.setComponent(solved.coefficient, solved.location!);
-        const processed = this.processedEquations.get(solved.coefficient)!;
-        processed.isProliferated = true;
+        if (modified.location !== undefined) {
+          this.processedEquations.set(modified.coefficient, { value: modified.location, isProliferated: false });
+        }
       }
     }
 
@@ -305,13 +305,15 @@ export class DaySeven extends AbstractDay {
 
   solve(instructionSubSet: LinearAlgebra[]) {
     const known = instructionSubSet.filter((inst) => inst.location !== undefined)
-      .filter((x) => this.processedEquations.get(x.source)?.isProliferated);
+      .filter((x) => !this.processedEquations.get(x.source)?.isProliferated);
 
     for (const solved of known) {
       for (const modified of instructionSubSet
         .filter((inst) => inst.hasComponent(solved.coefficient) && inst.location === undefined)) {
         modified.setComponent(solved.coefficient, solved.location!);
-        this.processedEquations.set(solved.coefficient, { value: solved.location, isProliferated: false });
+        if (modified.location !== undefined) {
+          this.processedEquations.set(modified.coefficient, { value: modified.location, isProliferated: false });
+        }
       }
     }
   }
