@@ -130,7 +130,7 @@ class LinearAlgebra {
     this.processModifications(componentType);
   }
 
-  getOtherCoefficients(component: string): (string | Point)[] {
+  getOtherCoefficients(component: string): string[] {
     if (this.coefficient === component)
       return compact([this.betweenA, this.betweenB, this.offsetTarget]);
     else if (this.betweenA === component)
@@ -281,38 +281,37 @@ export class DaySeven extends AbstractDay {
       equationSet.add(equation.source);
 
       for (const nextVar of equation.getOtherCoefficients(coefficient))
-        if (typeof nextVar === 'string')
-          this.search(nextVar, instructions, equationSet, variableSet);
+        this.search(nextVar, instructions, equationSet, variableSet);
     }
   }
 
   linearSolvency(instructionSubSet: LinearAlgebra[]) {
     const known = instructionSubSet.filter((inst) => inst.location !== undefined);
-    const processed = new Map<string, ResolvedVariables>();
 
     for (const solved of known) {
       for (const modified of instructionSubSet
         .filter((inst) => inst.hasComponent(solved.coefficient) && inst.location === undefined)) {
         modified.setComponent(solved.coefficient, solved.location!);
-        processed.set(solved.coefficient, { value: solved.location, isProliferated: true });
+        const processed = this.processedEquations.get(solved.coefficient)!;
+        processed.isProliferated = true;
       }
     }
 
-    this.solve(instructionSubSet, processed);
+    this.solve(instructionSubSet);
     console.info(`Locations: ${instructionSubSet.filter((x) => x.location !== undefined).map((s) => `${s.source} => ${s.location?.x}, ${s.location?.y}`).join('\n\t')}`, instructionSubSet.filter((x) => x.location !== undefined).length);
 
     // console.info(`Betweens:\n\t${instructionSubSet.filter((x) => typeof x.betweenA === 'object' || typeof x.betweenB === 'object').map((x) => `${x.source} A: ${typeof x.betweenA === 'object' ? `${x.betweenA.x},${x.betweenA.y}` : x.betweenA} B: ${typeof x.betweenB === 'object' ? `${x.betweenB.x},${x.betweenB.y}` : x.betweenB}`).join('\n\t')}`);
   }
 
-  solve(instructionSubSet: LinearAlgebra[], processed: Map<string, ResolvedVariables>) {
+  solve(instructionSubSet: LinearAlgebra[]) {
     const known = instructionSubSet.filter((inst) => inst.location !== undefined)
-      .filter((x) => !processed.has(x.source) || processed.get(x.source)?.isProliferated);
+      .filter((x) => !this.processedEquations.has(x.source) || this.processedEquations.get(x.source)?.isProliferated);
 
     for (const solved of known) {
       for (const modified of instructionSubSet
         .filter((inst) => inst.hasComponent(solved.coefficient) && inst.location === undefined)) {
         modified.setComponent(solved.coefficient, solved.location!);
-        processed.set(solved.coefficient, { value: solved.location, isProliferated: false });
+        this.processedEquations.set(solved.coefficient, { value: solved.location, isProliferated: false });
       }
     }
   }
