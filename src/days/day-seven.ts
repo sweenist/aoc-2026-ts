@@ -297,24 +297,48 @@ export class DaySeven extends AbstractDay {
       }
     }
 
-    this.solve(instructionSubSet);
-    console.info(`Locations: ${instructionSubSet.filter((x) => x.location !== undefined).map((s) => `${s.source} => ${s.location?.x}, ${s.location?.y}`).join('\n\t')}`, instructionSubSet.filter((x) => x.location !== undefined).length);
+    while (this.solve(instructionSubSet));
+    // console.info(`Locations: ${instructionSubSet.filter((x) => x.location !== undefined).map((s) => `${s.source} => ${s.location?.x}, ${s.location?.y}`).join('\n\t')}`, instructionSubSet.filter((x) => x.location !== undefined).length);
 
     // console.info(`Betweens:\n\t${instructionSubSet.filter((x) => typeof x.betweenA === 'object' || typeof x.betweenB === 'object').map((x) => `${x.source} A: ${typeof x.betweenA === 'object' ? `${x.betweenA.x},${x.betweenA.y}` : x.betweenA} B: ${typeof x.betweenB === 'object' ? `${x.betweenB.x},${x.betweenB.y}` : x.betweenB}`).join('\n\t')}`);
   }
 
-  solve(instructionSubSet: LinearAlgebra[]) {
-    const known = instructionSubSet.filter((inst) => inst.location !== undefined)
-      .filter((x) => !this.processedEquations.get(x.source)?.isProliferated);
+  solve(instructionSubSet: LinearAlgebra[]): boolean {
+    const knownVariable = Array.from(this.processedEquations.entries())
+      .filter((x) => x[1].value !== undefined && !x[1].isProliferated)
+      .map((x) => ({ coefficient: x[0], location: x[1].value! }));
 
-    for (const solved of known) {
+    let found = false;
+    for (const solved of knownVariable) {
       for (const modified of instructionSubSet
         .filter((inst) => inst.hasComponent(solved.coefficient) && inst.location === undefined)) {
         modified.setComponent(solved.coefficient, solved.location!);
         if (modified.location !== undefined) {
+          found = true;
           this.processedEquations.set(modified.coefficient, { value: modified.location, isProliferated: false });
         }
       }
     }
+    this.processSameOffsets(instructionSubSet);
+    return found;
+  }
+
+  processSameOffsets(instructions: LinearAlgebra[]) {
+    const offsetEquations = instructions.filter((x) => x.offset !== undefined);
+    const matchedOffsets = Object.groupBy(offsetEquations, (item) => String(`${item.offset!.x},${item.offset!.y}`));
+
+    for (const key of Array.from(Object.keys(matchedOffsets))) {
+      const blah = matchedOffsets[key]!;
+      if (blah.length > 1 && blah.some((b) => b.location !== undefined)) {
+        const defined = blah.find((x) => x.location !== undefined)!;
+        const sameOffsetTargets = blah.filter((x) => x.location === undefined && x.coefficient === defined?.coefficient);
+        for (const samesies of sameOffsetTargets) {
+          samesies.setComponent(samesies.offsetTarget!, defined.offsetResult!)
+          this.processedEquations.set(samesies.offsetTarget!, { value: samesies.location, isProliferated: false });
+        }
+        console.info(`key: ${key}\n\t${blah.map((x) => `${x.coefficient}: ${x.offset?.x},${x.offset?.y} ${x.offsetTarget}: ${x.offsetResult?.x},${x.offsetResult?.y} loc: ${x.location?.x}, ${x.location?.y}`).join('\n\t')}`)
+      }
+    }
+
   }
 }
