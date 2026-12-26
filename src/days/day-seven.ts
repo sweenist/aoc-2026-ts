@@ -305,7 +305,7 @@ export class DaySeven extends AbstractDay {
 
   solve(instructionSubSet: LinearAlgebra[]) {
     const known = instructionSubSet.filter((inst) => inst.location !== undefined)
-      .filter((x) => !this.processedEquations.has(x.source) || this.processedEquations.get(x.source)?.isProliferated);
+      .filter((x) => this.processedEquations.get(x.source)?.isProliferated);
 
     for (const solved of known) {
       for (const modified of instructionSubSet
