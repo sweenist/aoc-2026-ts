@@ -12,6 +12,11 @@ interface LocationParams {
   offsetTarget?: string,
 }
 
+type ResolvedVariables = {
+  value?: Point;
+  isProliferated: boolean;
+}
+
 type AlgebraPart = 'Offset' | 'A' | 'B' | 'ID';
 
 class LocationInstructions {
@@ -77,13 +82,17 @@ class LinearAlgebra {
   }
 
   coefficient: string;
-  offset?: Point;
-  betweenA?: string | Point;
-  betweenB?: string | Point;
-  location?: Point;
-  offsetTarget?: string | Point;
+  offsetTarget?: string;
+  betweenA?: string;
+  betweenB?: string;
 
+  location?: Point;
+  offset?: Point;
   source: string;
+
+  aValue?: Point;
+  bValue?: Point;
+  offsetResult?: Point;
 
   hasComponent(component: string): boolean {
     return this.offsetTarget === component || this.betweenA === component || this.betweenB === component;
@@ -106,13 +115,13 @@ class LinearAlgebra {
     const componentType = this.getComponent(component);
     switch (componentType) {
       case 'Offset':
-        this.offsetTarget = value;
+        this.offsetResult = value;
         break;
       case 'A':
-        this.betweenA = value;
+        this.aValue = value;
         break;
       case 'B':
-        this.betweenB = value;
+        this.bValue = value;
         break;
       default:
         console.info(`Was not able to modify ${component} with ${value.x},${value.y} => ${this.source}`)
@@ -174,6 +183,8 @@ export class DaySeven extends AbstractDay {
     return { x: 0, y: 0 };//result;
   }
 
+  processedEquations: Map<string, ResolvedVariables> = new Map<string, ResolvedVariables>();
+
   processLines<T extends LocationInstructions | LinearAlgebra>(Ctor: InstructionConstructor<T>, input: string[]): T[] {
     const knownPointRegex = new RegExp(/^([A-Z]+) is at (\d+),(\d+)$/);
     const betweenPointRegex = new RegExp(/^([A-Z]+) is between ([A-Z]+) and ([A-Z]+)$/);
@@ -182,11 +193,15 @@ export class DaySeven extends AbstractDay {
 
     for (const line of input) {
       const isKnown = line.match(knownPointRegex);
-      if (isKnown)
+      if (isKnown) {
+        const coefficient = isKnown[1];
+        const location = { x: Number(isKnown[2]), y: Number(isKnown[3]) };
         instructions.push(new Ctor(line, {
-          coefficient: isKnown[1],
-          location: { x: Number(isKnown[2]), y: Number(isKnown[3]) }
+          coefficient,
+          location
         }));
+        this.processedEquations.set(coefficient, { value: location, isProliferated: false });
+      }
 
       const isBetween = line.match(betweenPointRegex);
       if (isBetween)
@@ -203,6 +218,16 @@ export class DaySeven extends AbstractDay {
           offset: { x: Number(isOffset[2]), y: Number(isOffset[3]) },
           offsetTarget: isOffset[4],
         }));
+    }
+    for (const eq of instructions.filter((x) => x.location === undefined)) {
+      if (!this.processedEquations.has(eq.coefficient))
+        this.processedEquations.set(eq.coefficient, { isProliferated: false });
+      if (eq.offsetTarget && !this.processedEquations.has(eq.offsetTarget))
+        this.processedEquations.set(eq.offsetTarget, { isProliferated: false });
+      if (eq.betweenA && !this.processedEquations.has(eq.betweenA))
+        this.processedEquations.set(eq.betweenA, { isProliferated: false });
+      if (eq.betweenB && !this.processedEquations.has(eq.betweenB))
+        this.processedEquations.set(eq.betweenB, { isProliferated: false });
     }
     return instructions;
   }
@@ -263,33 +288,31 @@ export class DaySeven extends AbstractDay {
 
   linearSolvency(instructionSubSet: LinearAlgebra[]) {
     const known = instructionSubSet.filter((inst) => inst.location !== undefined);
-    const processed = new Set<string>();
+    const processed = new Map<string, ResolvedVariables>();
 
     for (const solved of known) {
-      processed.add(solved.source);
       for (const modified of instructionSubSet
         .filter((inst) => inst.hasComponent(solved.coefficient) && inst.location === undefined)) {
         modified.setComponent(solved.coefficient, solved.location!);
+        processed.set(solved.coefficient, { value: solved.location, isProliferated: true });
       }
     }
 
-    for (let _ = 0; _ < 7; _++) {
-      this.solve(instructionSubSet, processed);
-    }
+    this.solve(instructionSubSet, processed);
     console.info(`Locations: ${instructionSubSet.filter((x) => x.location !== undefined).map((s) => `${s.source} => ${s.location?.x}, ${s.location?.y}`).join('\n\t')}`, instructionSubSet.filter((x) => x.location !== undefined).length);
 
     // console.info(`Betweens:\n\t${instructionSubSet.filter((x) => typeof x.betweenA === 'object' || typeof x.betweenB === 'object').map((x) => `${x.source} A: ${typeof x.betweenA === 'object' ? `${x.betweenA.x},${x.betweenA.y}` : x.betweenA} B: ${typeof x.betweenB === 'object' ? `${x.betweenB.x},${x.betweenB.y}` : x.betweenB}`).join('\n\t')}`);
   }
 
-  solve(instructionSubSet: LinearAlgebra[], processed: Set<string>) {
+  solve(instructionSubSet: LinearAlgebra[], processed: Map<string, ResolvedVariables>) {
     const known = instructionSubSet.filter((inst) => inst.location !== undefined)
-      .filter((x) => !processed.has(x.source));
+      .filter((x) => !processed.has(x.source) || processed.get(x.source)?.isProliferated);
 
     for (const solved of known) {
-      processed.add(solved.source);
       for (const modified of instructionSubSet
         .filter((inst) => inst.hasComponent(solved.coefficient) && inst.location === undefined)) {
         modified.setComponent(solved.coefficient, solved.location!);
+        processed.set(solved.coefficient, { value: solved.location, isProliferated: false });
       }
     }
   }
