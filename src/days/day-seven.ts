@@ -218,6 +218,28 @@ export class DaySeven extends AbstractDay {
   }
 
   solve(variable: string): Equation {
+    const cached = this.cache.get(variable);
+    if (cached)
+      return cached;
 
+    const cascade = this.cascades.get(variable);
+    if (!cascade)
+      return { terms: new Map([[variable, 1]]), x: 0, y: 0 };
+
+    const result: Equation = { terms: new Map(), x: 0, y: 0 };
+    for (const [term, coefficient] of cascade.terms) {
+      if (term === variable)
+        continue;
+
+      const equation = this.solve(term);
+      result.x -= coefficient * equation.x;
+      result.y -= coefficient * equation.y;
+
+      for (const [name, value] of equation.terms) {
+        this.addTerm(result.terms, name, -coefficient * value);
+      }
+    }
+    this.cache.set(variable, result);
+    return result;
   }
 }
