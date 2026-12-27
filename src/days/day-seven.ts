@@ -85,8 +85,6 @@ export class DaySeven extends AbstractDay {
   override partTwo(example: Example): Point {
     const lines = this.readFile<string[]>(7, example);
     this.processPart2Lines(lines);
-    console.info('lines processed');
-
     const result = this.solve('X');
     return { x: result.x, y: result.y };
   }
@@ -227,7 +225,7 @@ export class DaySeven extends AbstractDay {
     if (!cascade)
       return { terms: new Map([[variable, 1]]), x: 0, y: 0 };
 
-    const result: Equation = { terms: new Map(), x: 0, y: 0 };
+    const result: Equation = { terms: new Map(), x: cascade.x, y: cascade.y };
     for (const [term, coefficient] of cascade.terms) {
       if (term === variable)
         continue;
