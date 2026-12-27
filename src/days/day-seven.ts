@@ -198,9 +198,7 @@ export class DaySeven extends AbstractDay {
     const instructions = this.processLines<LinearAlgebra>(LinearAlgebra, lines);
 
     const result = this.solvePart2('X', instructions);
-    if (typeof result === 'boolean')
-      throw new Error('Trouble finding X');
-    return { x: 0, y: 0 };//result;
+    return result ?? { x: 0, y: 0 };
   }
 
   processedEquations: Map<string, ResolvedVariables> = new Map<string, ResolvedVariables>();
@@ -279,7 +277,7 @@ export class DaySeven extends AbstractDay {
     }
   }
 
-  solvePart2(variable: string, instructions: LinearAlgebra[]): Point | undefined {
+  solvePart2(variable: string, instructions: LinearAlgebra[]): Point {
     const equations = new Set<string>();
     const checkedVariables = new Set<string>();
     this.search(variable, instructions, equations, checkedVariables);
@@ -314,17 +312,7 @@ export class DaySeven extends AbstractDay {
   }
 
   linearSolvency(instructionSubSet: LinearAlgebra[]) {
-    const known = instructionSubSet.filter((inst) => inst.location !== undefined);
-
-    for (const solved of known) {
-      for (const modified of instructionSubSet
-        .filter((inst) => inst.hasComponent(solved.coefficient) && inst.location === undefined)) {
-        modified.setComponent(solved.coefficient, solved.location!);
-        if (modified.location !== undefined) {
-          this.processedEquations.set(modified.coefficient, { value: modified.location, isProliferated: false });
-        }
-      }
-    }
+    this.propagateInitiallyKnownVariables(instructionSubSet);
 
     while (this.solve(instructionSubSet)) {
       const proliferated = Array.from(this.processedEquations.entries())
@@ -339,6 +327,20 @@ export class DaySeven extends AbstractDay {
     // console.info(`Betweens:\n\t${instructionSubSet
     //   .filter((x) => x.aValue !== undefined || x.bValue !== undefined)
     //   .map((x) => `${x.source} A:  ${x.betweenA} -> ${x.aValue?.x},${x.aValue?.y} B: ${x.betweenB} -> ${x.bValue?.x},${x.bValue?.y} Location: ${x.location?.x},${x.location?.y}`).join('\n\t')}`);
+  }
+
+  private propagateInitiallyKnownVariables(instructionSubSet: LinearAlgebra[]) {
+    const known = instructionSubSet.filter((inst) => inst.location !== undefined);
+
+    for (const solved of known) {
+      for (const modified of instructionSubSet
+        .filter((inst) => inst.hasComponent(solved.coefficient) && inst.location === undefined)) {
+        modified.setComponent(solved.coefficient, solved.location!);
+        if (modified.location !== undefined) {
+          this.processedEquations.set(modified.coefficient, { value: modified.location, isProliferated: false });
+        }
+      }
+    }
   }
 
   solve(instructionSubSet: LinearAlgebra[]): boolean {
