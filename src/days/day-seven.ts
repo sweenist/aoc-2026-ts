@@ -123,6 +123,9 @@ class LinearAlgebra {
       case 'B':
         this.bValue = value;
         break;
+      case ('ID'):
+        this.location = value;
+        break;
       default:
         console.info(`Was not able to modify ${component} with ${value.x},${value.y} => ${this.source}`)
         break;
@@ -155,8 +158,26 @@ class LinearAlgebra {
           this.location = { x: location.x / 2, y: location.y / 2 };
         };
         break;
+      case 'ID':
+        this.alignBetweens();
+        break;
       default:
         console.info(`Expected to modify ${this.source} with ${component}`);
+    }
+  }
+
+  private alignBetweens() {
+    if (this.location === undefined)
+      throw new Error("can't get in here without a location value");
+    if (this.aValue === undefined && this.bValue !== undefined) {
+      const deltaX = this.bValue.x - this.location.x;
+      const deltaY = this.bValue.y - this.location.y;
+      this.aValue = { x: this.location.x - deltaX, y: this.location.y - deltaY };
+    }
+    else if (this.aValue !== undefined && this.bValue === undefined) {
+      const deltaX = this.location.x - this.aValue.x;
+      const deltaY = this.location.y - this.aValue.y;
+      this.bValue = { x: this.location.x + deltaX, y: this.location.y + deltaY };
     }
   }
 }
@@ -265,7 +286,7 @@ export class DaySeven extends AbstractDay {
 
     const instructionSubSet = instructions.filter((inst) => equations.has(inst.source));
     this.linearSolvency(instructionSubSet);
-    return { x: 0, y: 0 }
+    return this.processedEquations.get(variable)?.value ?? { x: 0, y: 0 };
   }
 
   search(coefficient: string, instructions: LinearAlgebra[], equationSet: Set<string>, variableSet: Set<string>) {
@@ -297,10 +318,19 @@ export class DaySeven extends AbstractDay {
       }
     }
 
-    while (this.solve(instructionSubSet));
-    // console.info(`Locations: ${instructionSubSet.filter((x) => x.location !== undefined).map((s) => `${s.source} => ${s.location?.x}, ${s.location?.y}`).join('\n\t')}`, instructionSubSet.filter((x) => x.location !== undefined).length);
+    while (this.solve(instructionSubSet)) {
+      const proliferated = Array.from(this.processedEquations.entries())
+        .filter((x) => x[1].isProliferated)
+        .map((x) => `${x[0]}: ${x[1].value?.x},${x[1].value?.y}`);
+      console.info('loop')
 
-    // console.info(`Betweens:\n\t${instructionSubSet.filter((x) => typeof x.betweenA === 'object' || typeof x.betweenB === 'object').map((x) => `${x.source} A: ${typeof x.betweenA === 'object' ? `${x.betweenA.x},${x.betweenA.y}` : x.betweenA} B: ${typeof x.betweenB === 'object' ? `${x.betweenB.x},${x.betweenB.y}` : x.betweenB}`).join('\n\t')}`);
+      console.info(`${proliferated.join('\n')}`);
+    }
+    console.info(`Locations: ${instructionSubSet.filter((x) => x.location !== undefined).map((s) => `${s.source} => ${s.location?.x}, ${s.location?.y}`).join('\n\t')}`, instructionSubSet.filter((x) => x.location !== undefined).length);
+
+    // console.info(`Betweens:\n\t${instructionSubSet
+    //   .filter((x) => x.aValue !== undefined || x.bValue !== undefined)
+    //   .map((x) => `${x.source} A:  ${x.betweenA} -> ${x.aValue?.x},${x.aValue?.y} B: ${x.betweenB} -> ${x.bValue?.x},${x.bValue?.y} Location: ${x.location?.x},${x.location?.y}`).join('\n\t')}`);
   }
 
   solve(instructionSubSet: LinearAlgebra[]): boolean {
@@ -308,10 +338,12 @@ export class DaySeven extends AbstractDay {
       .filter((x) => x[1].value !== undefined && !x[1].isProliferated)
       .map((x) => ({ coefficient: x[0], location: x[1].value! }));
 
+    const processed = [];
     let found = false;
     for (const solved of knownVariable) {
       for (const modified of instructionSubSet
         .filter((inst) => inst.hasComponent(solved.coefficient) && inst.location === undefined)) {
+        processed.push(solved.coefficient);
         modified.setComponent(solved.coefficient, solved.location!);
         if (modified.location !== undefined) {
           found = true;
@@ -319,14 +351,21 @@ export class DaySeven extends AbstractDay {
         }
       }
     }
-    this.processSameOffsets(instructionSubSet);
-    return found;
+
+    const foundOffsest = this.processSameOffsets(instructionSubSet);
+    this.validateBetweens(instructionSubSet);
+
+    for (const p of processed) {
+      (this.processedEquations.get(p))!.isProliferated = true;
+    }
+    return found || foundOffsest;
   }
 
-  processSameOffsets(instructions: LinearAlgebra[]) {
+  processSameOffsets(instructions: LinearAlgebra[]): boolean {
     const offsetEquations = instructions.filter((x) => x.offset !== undefined);
     const matchedOffsets = Object.groupBy(offsetEquations, (item) => String(`${item.offset!.x},${item.offset!.y}`));
 
+    let found = false;
     for (const key of Array.from(Object.keys(matchedOffsets))) {
       const blah = matchedOffsets[key]!;
       if (blah.length > 1 && blah.some((b) => b.location !== undefined)) {
@@ -335,10 +374,31 @@ export class DaySeven extends AbstractDay {
         for (const samesies of sameOffsetTargets) {
           samesies.setComponent(samesies.offsetTarget!, defined.offsetResult!)
           this.processedEquations.set(samesies.offsetTarget!, { value: samesies.location, isProliferated: false });
+          found = true;
         }
-        console.info(`key: ${key}\n\t${blah.map((x) => `${x.coefficient}: ${x.offset?.x},${x.offset?.y} ${x.offsetTarget}: ${x.offsetResult?.x},${x.offsetResult?.y} loc: ${x.location?.x}, ${x.location?.y}`).join('\n\t')}`)
+        // console.info(`key: ${key}\n\t${blah.map((x) => `${x.coefficient}: ${x.offset?.x},${x.offset?.y} ${x.offsetTarget}: ${x.offsetResult?.x},${x.offsetResult?.y} loc: ${x.location?.x}, ${x.location?.y}`).join('\n\t')}`)
       }
     }
+    return found;
+  }
 
+  validateBetweens(instructions: LinearAlgebra[]) {
+    const partials = instructions.filter((x) => x.aValue !== undefined || x.bValue !== undefined);
+
+    for (const part of partials) {
+      const coefficient = this.processedEquations.get(part.coefficient);
+      const a = this.processedEquations.get(part.betweenA!);
+      const b = this.processedEquations.get(part.betweenB!);
+      if ([coefficient, a, b].filter((x) => x?.value !== undefined).length > 1) {
+        if (coefficient?.value !== undefined && part.location === undefined)
+          part.setComponent(part.coefficient, coefficient.value);
+
+        this.processedEquations.set(part.betweenA!, { value: part.aValue !== undefined ? part.aValue : a?.value, isProliferated: false });
+        this.processedEquations.set(part.betweenB!, { value: part.bValue !== undefined ? part.bValue : b?.value, isProliferated: false });
+        // console.info(`Coefficient: ${part.coefficient} => ${coefficient?.value?.x},${coefficient?.value?.y} ${part.location?.x},${part.location?.y}`);
+        // console.info(`\tA: ${part.betweenA} => ${a?.value?.x}, ${a?.value?.y} ${part.aValue?.x}, ${part.aValue?.y}`);
+        // console.info(`\tB: ${part.betweenB}=> ${b?.value?.x}, ${b?.value?.y} ${part.bValue?.x}, ${part.bValue?.y}`);
+      }
+    }
   }
 }
