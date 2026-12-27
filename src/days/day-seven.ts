@@ -12,6 +12,12 @@ interface LocationParams {
   offsetTarget?: string,
 }
 
+type Equation = {
+  terms: Map<string, number>,
+  x: number,
+  y: number
+};
+
 type AlgebraPart = 'Offset' | 'A' | 'B' | 'ID';
 
 class LocationInstructions {
@@ -65,149 +71,37 @@ class LocationInstructions {
   }
 }
 
-class LinearAlgebra {
-  constructor(source: string, params: LocationParams) {
-    this.coefficient = params.coefficient;
-    this.source = source;
-    this.location = params.location;
-    this.offset = params.offset;
-    this.betweenA = params.betweenA;
-    this.betweenB = params.betweenB;
-    this.offsetTarget = params.offsetTarget;
-  }
-
-  coefficient: string;
-  offsetTarget?: string;
-  betweenA?: string;
-  betweenB?: string;
-
-  location?: Point;
-  offset?: Point;
-  source: string;
-
-  aValue?: Point;
-  bValue?: Point;
-  offsetResult?: Point;
-
-  hasComponent(component: string): boolean {
-    return this.offsetTarget === component || this.betweenA === component || this.betweenB === component;
-  }
-
-  getComponent(part: string): AlgebraPart {
-    if (this.offsetTarget === part)
-      return 'Offset';
-    else if (this.betweenA === part)
-      return 'A';
-    else if (this.betweenB === part)
-      return 'B';
-    else if (this.coefficient === part)
-      return 'ID';
-    else
-      throw new Error(`${part} no exist here`);
-  }
-
-  setComponent(component: string, value: Point) {
-    const componentType = this.getComponent(component);
-    switch (componentType) {
-      case 'Offset':
-        this.offsetResult = value;
-        break;
-      case 'A':
-        this.aValue = value;
-        break;
-      case 'B':
-        this.bValue = value;
-        break;
-      case ('ID'):
-        this.location = value;
-        break;
-      default:
-        console.info(`Was not able to modify ${component} with ${value.x},${value.y} => ${this.source}`)
-        break;
-    }
-    this.processModifications(componentType);
-  }
-
-  getOtherCoefficients(component: string): string[] {
-    if (this.coefficient === component)
-      return compact([this.betweenA, this.betweenB, this.offsetTarget]);
-    else if (this.betweenA === component)
-      return [this.coefficient, this.betweenB!];
-    else if (this.betweenB === component)
-      return [this.coefficient, this.betweenA!];
-    else if (this.offsetTarget === component)
-      return [this.coefficient];
-    else
-      throw new Error('No coefficient to find');
-  }
-
-  private processModifications(component: AlgebraPart) {
-    switch (component) {
-      case 'Offset':
-        this.location = shiftPoint(this.offset!, this.offsetResult!);
-        break;
-      case 'A':
-      case 'B':
-        if (this.aValue && this.bValue) {
-          const location = shiftPoint(this.aValue, this.bValue);
-          this.location = { x: location.x / 2, y: location.y / 2 };
-        };
-        break;
-      case 'ID':
-        this.alignBetweens();
-        break;
-      default:
-        console.info(`Expected to modify ${this.source} with ${component}`);
-    }
-  }
-
-  private alignBetweens() {
-    if (this.location === undefined)
-      throw new Error("can't get in here without a location value");
-    if (this.aValue === undefined && this.bValue !== undefined) {
-      const deltaX = this.bValue.x - this.location.x;
-      const deltaY = this.bValue.y - this.location.y;
-      this.aValue = { x: this.location.x - deltaX, y: this.location.y - deltaY };
-    }
-    else if (this.aValue !== undefined && this.bValue === undefined) {
-      const deltaX = this.location.x - this.aValue.x;
-      const deltaY = this.location.y - this.aValue.y;
-      this.bValue = { x: this.location.x + deltaX, y: this.location.y + deltaY };
-    }
-  }
-}
-
-type InstructionConstructor<T> = new (source: string, params: LocationParams) => T;
-
 export class DaySeven extends AbstractDay {
+  cascades = new Map<string, Equation>();
+  cache = new Map<string, Equation>();
 
   override partOne(example: Example): Point {
     const lines = this.readFile<string[]>(7, example);
-    const instructions = this.processLines<LocationInstructions>(LocationInstructions, lines);
+    const instructions = this.processLines(lines);
 
     return this.dig('SHOVEL', instructions);
   }
 
   override partTwo(example: Example): Point {
     const lines = this.readFile<string[]>(7, example);
-    const instructions = this.processLines<LinearAlgebra>(LinearAlgebra, lines);
+    this.processPart2Lines(lines);
 
-    const result = this.solve('X', instructions);
-    return result ?? { x: 0, y: 0 };
+    const result = this.solve('X');
+    return { x: result.x, y: result.y };
   }
 
-  processLines<T extends LocationInstructions | LinearAlgebra>(Ctor: InstructionConstructor<T>, input: string[]): T[] {
+  processLines(input: string[]): LocationInstructions[] {
     const knownPointRegex = new RegExp(/^([A-Z]+) is at (\d+),(\d+)$/);
     const betweenPointRegex = new RegExp(/^([A-Z]+) is between ([A-Z]+) and ([A-Z]+)$/);
     const offsetPointRegex = new RegExp(/^([A-Z]+) is ([+-]\d+),([+-]\d+) from ([A-Z]+)$/);
-    const instructions: T[] = [];
+    const instructions: LocationInstructions[] = [];
 
     for (const line of input) {
       const isKnown = line.match(knownPointRegex);
       if (isKnown) {
         const coefficient = isKnown[1];
         const location = { x: Number(isKnown[2]), y: Number(isKnown[3]) };
-        instructions.push(new Ctor(line, {
+        instructions.push(new LocationInstructions(line, {
           coefficient,
           location
         }));
@@ -215,7 +109,7 @@ export class DaySeven extends AbstractDay {
 
       const isBetween = line.match(betweenPointRegex);
       if (isBetween)
-        instructions.push(new Ctor(line, {
+        instructions.push(new LocationInstructions(line, {
           coefficient: isBetween[1],
           betweenA: isBetween[2],
           betweenB: isBetween[3],
@@ -223,13 +117,77 @@ export class DaySeven extends AbstractDay {
 
       const isOffset = line.match(offsetPointRegex);
       if (isOffset)
-        instructions.push(new Ctor(line, {
+        instructions.push(new LocationInstructions(line, {
           coefficient: isOffset[1],
           offset: { x: Number(isOffset[2]), y: Number(isOffset[3]) },
           offsetTarget: isOffset[4],
         }));
     }
     return instructions;
+  }
+
+  processPart2Lines(input: string[]) {
+    const knownRegex = new RegExp(/at (\d+),(\d+)$/);
+    const betweenRegex = new RegExp(/between ([A-Z]+) and ([A-Z]+)$/);
+    const offsetRegex = new RegExp(/([+-]\d+),([+-]\d+) from ([A-Z]+)$/);
+
+    for (const line of input) {
+      const [name, instruction] = line.split(' is ');
+      const equation: Equation = { terms: new Map([[name, 1]]), x: 0, y: 0 };
+
+      const known = instruction.match(knownRegex);
+      const offset = instruction.match(offsetRegex);
+      const betweens = instruction.match(betweenRegex);
+
+      if (known) {
+        equation.x = Number(known[1]);
+        equation.y = Number(known[2]);
+      }
+      else if (offset) {
+        this.addTerm(equation.terms, offset[3], -1);
+        equation.x = Number(offset[1])
+        equation.y = Number(offset[2])
+      }
+      else if (betweens) {
+        this.addTerm(equation.terms, betweens[1], -1);
+        this.addTerm(equation.terms, betweens[2], -1);
+      }
+      else
+        log.warn(`Wasn't able to process ${line}`);
+
+      while (equation.terms.size > 0) {
+        const variable = [...equation.terms.keys()][0];
+        const coefficient = equation.terms.get(variable)!;
+        const cascade = this.cascades.get(variable);
+
+        if (!cascade) {
+          for (const [term, value] of equation.terms)
+            equation.terms.set(term, value / coefficient);
+
+          equation.x = equation.x / coefficient;
+          equation.y = equation.y / coefficient;
+          this.cascades.set(variable, equation);
+          break;
+        }
+        for (const [term, value] of equation.terms)
+          this.addTerm(equation.terms, term, -coefficient * value);
+
+
+        equation.x -= -coefficient * cascade.x;
+        equation.y -= -coefficient * cascade.y;
+
+      }
+      if (equation.terms.size === 0 && (Math.abs(equation.x) > Number.EPSILON || Math.abs(equation.y) > Number.EPSILON))
+        throw new Error(`equation had a problem ${equation.x}, ${equation.y}`);
+    }
+  }
+
+  addTerm(terms: Map<string, number>, name: string, value: number) {
+    const coefficient = (terms.get(name) ?? 0) + value;
+    if (Math.abs(coefficient) < Number.EPSILON)
+      terms.delete(name);
+    else
+      terms.set(name, coefficient);
   }
 
   dig(id: string, instructions: LocationInstructions[]): Point {
@@ -259,7 +217,7 @@ export class DaySeven extends AbstractDay {
     }
   }
 
-  solve(instructions: LinearAlgebra[]) {
+  solve(variable: string): Equation {
 
   }
 }
