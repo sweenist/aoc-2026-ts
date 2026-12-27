@@ -85,6 +85,7 @@ export class DaySeven extends AbstractDay {
   override partTwo(example: Example): Point {
     const lines = this.readFile<string[]>(7, example);
     this.processPart2Lines(lines);
+    console.info('lines processed');
 
     const result = this.solve('X');
     return { x: result.x, y: result.y };
@@ -127,7 +128,7 @@ export class DaySeven extends AbstractDay {
   }
 
   processPart2Lines(input: string[]) {
-    const knownRegex = new RegExp(/at (\d+),(\d+)$/);
+    const knownRegex = new RegExp(/at (-?\d+),(-?\d+)$/);
     const betweenRegex = new RegExp(/between ([A-Z]+) and ([A-Z]+)$/);
     const offsetRegex = new RegExp(/([+-]\d+),([+-]\d+) from ([A-Z]+)$/);
 
@@ -149,6 +150,7 @@ export class DaySeven extends AbstractDay {
         equation.y = Number(offset[2])
       }
       else if (betweens) {
+        this.addTerm(equation.terms, name, 1)
         this.addTerm(equation.terms, betweens[1], -1);
         this.addTerm(equation.terms, betweens[2], -1);
       }
@@ -156,7 +158,7 @@ export class DaySeven extends AbstractDay {
         log.warn(`Wasn't able to process ${line}`);
 
       while (equation.terms.size > 0) {
-        const variable = [...equation.terms.keys()][0];
+        const variable = [...equation.terms.keys()].sort()[0];
         const coefficient = equation.terms.get(variable)!;
         const cascade = this.cascades.get(variable);
 
@@ -164,21 +166,20 @@ export class DaySeven extends AbstractDay {
           for (const [term, value] of equation.terms)
             equation.terms.set(term, value / coefficient);
 
-          equation.x = equation.x / coefficient;
-          equation.y = equation.y / coefficient;
+          equation.x /= coefficient;
+          equation.y /= coefficient;
           this.cascades.set(variable, equation);
           break;
         }
-        for (const [term, value] of equation.terms)
+        for (const [term, value] of cascade.terms) {
           this.addTerm(equation.terms, term, -coefficient * value);
-
-
-        equation.x -= -coefficient * cascade.x;
-        equation.y -= -coefficient * cascade.y;
-
+        }
+        equation.x -= coefficient * cascade.x;
+        equation.y -= coefficient * cascade.y;
       }
-      if (equation.terms.size === 0 && (Math.abs(equation.x) > Number.EPSILON || Math.abs(equation.y) > Number.EPSILON))
-        throw new Error(`equation had a problem ${equation.x}, ${equation.y}`);
+      if (equation.terms.size === 0
+        && (Math.abs(equation.x) > Number.EPSILON || Math.abs(equation.y) > Number.EPSILON))
+        throw new Error(`equation ${line} had a problem ${equation.x}, ${equation.y}`);
     }
   }
 

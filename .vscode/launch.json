@@ -17,7 +17,7 @@
       "outFiles": [
         "${workspaceFolder}/dist/**/*.js"
       ],
-      "args": ["11","1", "true"]
+      "args": ["7","2"]
     }
   ]
 }
