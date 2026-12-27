@@ -286,6 +286,14 @@ export class DaySeven extends AbstractDay {
 
     const instructionSubSet = instructions.filter((inst) => equations.has(inst.source));
     this.linearSolvency(instructionSubSet);
+    for (const inst of instructionSubSet) {
+      console.info(`${inst.source}||${inst.coefficient}: ${inst.location?.x},${inst.location?.y}`);
+      if (inst.offset)
+        console.info(`\t\tOffset: ${inst.offsetTarget}: ${inst.offset?.x},${inst.offset?.y} | ${inst.offsetResult?.x},${inst.offsetResult?.y}`);
+      if (inst.betweenA)
+        console.info(`\t\tBetween: ${inst.betweenA} & ${inst.betweenB}: ${inst.aValue?.x},${inst.aValue?.y} | ${inst.bValue?.x},${inst.bValue?.y}`);
+
+    }
     return this.processedEquations.get(variable)?.value ?? { x: 0, y: 0 };
   }
 
