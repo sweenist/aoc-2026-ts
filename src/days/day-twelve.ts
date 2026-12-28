@@ -1,9 +1,16 @@
 import { AbstractDay } from './abstract-day.ts';
-import type { Answer, Example } from '../types.ts';
+import type { Answer, Direction, Example } from '../types.ts';
+import { range } from 'es-toolkit';
 
 interface DomainParams {
   recursive: string[];
   mundane: string[];
+}
+
+type paths = {
+  source: Direction;
+  target: Direction;
+  length: number | undefined;
 }
 
 class Domain {
@@ -15,12 +22,15 @@ class Domain {
 
     this.width = this.template[0].length;
     this.height = this.template.length;
+    this.paths = this.shortestDistance();
   }
 
   recursive: string[][];
   template: boolean[][];
   width: number;
   height: number;
+
+  paths: paths[];
 
   //these positions will always have one opening on an edge so this brittle implementation is fine
   get left() {
@@ -40,6 +50,72 @@ class Domain {
     const column = row?.indexOf(true) ?? -1;
     return this.width * (this.height - 1) + column;
   }
+
+  shortestDistance(): paths[] {
+    const edges: { name: Direction, position: number }[] = [
+      { name: 'LEFT', position: this.left },
+      { name: 'UP', position: this.top },
+      { name: 'DOWN', position: this.bottom },
+      { name: 'RIGHT', position: this.right },
+    ];
+
+    const paths: paths[] = [];
+
+    const distancesFrom = (start: number) => {
+      const distances = new Int8Array(this.width * this.height).fill(-1);
+      const queue = [start];
+      distances[start] = 0;
+
+      for (const position of queue) {
+        const column = position % this.width;
+        const row = (position - column) / this.width;
+        const neighbors = [
+          row > 0 ? position - this.width : -1,
+          row < this.height - 1 ? position + this.width : -1,
+          column > 0 ? position - 1 : -1,
+          column < this.width - 1 ? position + 1 : -1,
+        ];
+
+        for (const neighbor of neighbors) {
+          if (neighbor === -1 || distances[neighbor] !== -1)
+            continue;
+          const neighborColumn = neighbor % this.width;
+          const neighborRow = (neighbor - neighborColumn) / this.width;
+          if (!this.template[neighborRow][neighborColumn])
+            continue;
+          distances[neighbor] = distances[position] + 1;
+          queue.push(neighbor);
+        }
+      }
+
+      return distances;
+    };
+
+    const report = (source: Direction, target: Direction, distances: Int8Array, position: number) => {
+      if (distances[position] === -1) {
+        paths.push({ source, target, length: undefined });
+        console.info(`Room ${source}-${target}: blocked`);
+      }
+      else {
+        paths.push({ source, target, length: distances[position] });
+        console.info(`Room ${source}-${target}: ${distances[position]} steps`);
+      }
+    };
+
+    const leftDistances = distancesFrom(edges[0].position);
+    report(edges[0].name, edges[1].name, leftDistances, edges[1].position);
+    report(edges[0].name, edges[2].name, leftDistances, edges[2].position);
+    report(edges[0].name, edges[3].name, leftDistances, edges[3].position);
+
+    const upDistances = distancesFrom(edges[1].position);
+    report(edges[1].name, edges[2].name, upDistances, edges[2].position);
+    report(edges[1].name, edges[3].name, upDistances, edges[3].position);
+
+    const downDistances = distancesFrom(edges[2].position);
+    report(edges[2].name, edges[3].name, downDistances, edges[3].position);
+
+    return paths
+  }
 }
 
 export class DayTwelve extends AbstractDay {
@@ -48,7 +124,7 @@ export class DayTwelve extends AbstractDay {
     const lines = this.readFile<string[]>(12, example);
     const domains = this.loadMaps(lines);
     for (const [id, domain] of domains)
-      this.shortestDistance(id, domain);
+      this.domainExpansion(id, domain, domains);
     return 0;
   }
 
@@ -101,46 +177,23 @@ export class DayTwelve extends AbstractDay {
     return returnDomains;
   }
 
-  shortestDistance(id: string, domain: Domain) {
-    const start = domain.left;
-    const targets = [
-      { name: 'right', position: domain.right },
-      { name: 'bottom', position: domain.bottom },
-      { name: 'top', position: domain.top },
-    ];
+  domainExpansion(id: string, domain: Domain, allDOmains: Map<string, Domain>) {
+    const expandedWidth = domain.width ** 2
+    const expandedHeight = domain.height ** 2;
+    const expandedLength = expandedWidth * expandedHeight;
+    const portY = Math.floor(expandedHeight / 2);
 
-    const distances = new Int8Array(domain.width * domain.height).fill(-1);
-    const queue = [start];
-    distances[start] = 0;
-
-    for (const position of queue) {
-      const column = position % domain.width;
-      const row = (position - column) / domain.width;
-      const neighbors = [
-        row > 0 ? position - domain.width : -1,
-        row < domain.height - 1 ? position + domain.width : -1,
-        column > 0 ? position - 1 : -1,
-        column < domain.width - 1 ? position + 1 : -1,
-      ];
-
-      for (const neighbor of neighbors) {
-        if (neighbor === -1 || distances[neighbor] !== -1)
-          continue;
-        const neighborColumn = neighbor % domain.width;
-        const neighborRow = (neighbor - neighborColumn) / domain.width;
-        if (!domain.template[neighborRow][neighborColumn])
-          continue;
-        distances[neighbor] = distances[position] + 1;
-        queue.push(neighbor);
+    const expandoPatronem = new Int8Array(expandedLength).fill(0);
+    for (let y = 0; y < domain.height; y++)
+      for (let x = 0; x < domain.width; x++) {
+        const template = allDOmains.get(domain.recursive[y][x])!.template;
+        const xRange = range(x * domain.width, (x + 1) * domain.width);
+        const yRange = range(y * domain.height, (y + 1) * domain.height);
+        for (const y2 of yRange)
+          for (const x2 of xRange)
+            expandoPatronem[y2 * expandedWidth + x2] = Number(template[y2 % domain.height][x2 % domain.width]);
       }
-    }
 
-    for (const target of targets) {
-      if (target.position === undefined || distances[target.position] === -1) {
-        console.info(`Room "${id}" ${target.name}: blocked`);
-      } else {
-        console.info(`Room "${id}" ${target.name}: ${distances[target.position]} steps`);
-      }
-    }
+    //implement shortestpath/dijkstra from 
   }
 }
