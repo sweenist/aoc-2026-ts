@@ -1,6 +1,7 @@
 import { AbstractDay } from './abstract-day.ts';
-import type { Answer, Direction, Example } from '../types.ts';
+import type { Answer, Direction, Example, Point } from '../types.ts';
 import { range } from 'es-toolkit';
+import { mkdirSync, writeFileSync } from 'node:fs';
 
 interface DomainParams {
   recursive: string[];
@@ -123,8 +124,9 @@ export class DayTwelve extends AbstractDay {
   override partOne(example: Example): Answer {
     const lines = this.readFile<string[]>(12, example);
     const domains = this.loadMaps(lines);
-    for (const [id, domain] of domains)
-      this.domainExpansion(id, domain, domains);
+    const { room, path } = this.domainExpansion("T", domains.get('T')!, domains);
+    this.draw(room, path);
+
     return 0;
   }
 
@@ -177,7 +179,7 @@ export class DayTwelve extends AbstractDay {
     return returnDomains;
   }
 
-  domainExpansion(id: string, domain: Domain, allDOmains: Map<string, Domain>) {
+  domainExpansion(id: string, domain: Domain, allDOmains: Map<string, Domain>): { room: Int8Array, path: Point[] } {
     const expandedWidth = domain.width ** 2
     const expandedHeight = domain.height ** 2;
     const expandedLength = expandedWidth * expandedHeight;
@@ -194,6 +196,74 @@ export class DayTwelve extends AbstractDay {
             expandoPatronem[y2 * expandedWidth + x2] = Number(template[y2 % domain.height][x2 % domain.width]);
       }
 
-    //implement shortestpath/dijkstra from 
+
+    const start = portY * expandedWidth;
+    const target = portY * expandedWidth + expandedWidth - 1;
+    if (expandoPatronem[start] !== 1)
+      throw new Error(`Room "${id}" left port at (0,${portY}) is not traversable`);
+    if (expandoPatronem[target] !== 1)
+      throw new Error(`Room "${id}" right port at (${expandedWidth - 1},${portY}) is not traversable`);
+
+    const distances = new Int32Array(expandedLength).fill(-1);
+    const previous = new Int32Array(expandedLength).fill(-1);
+    const queue = [start];
+    distances[start] = 0;
+
+    for (const position of queue) {
+      const y = Math.floor(position / expandedWidth);
+      const x = position % expandedWidth;
+      const neighbors = [
+        y > 0 ? position - expandedWidth : -1,
+        y < expandedHeight - 1 ? position + expandedWidth : -1,
+        x > 0 ? position - 1 : -1,
+        x < expandedWidth - 1 ? position + 1 : -1,
+      ];
+
+      for (const neighbor of neighbors) {
+        if (neighbor === -1 || expandoPatronem[neighbor] !== 1 || distances[neighbor] !== -1)
+          continue;
+        distances[neighbor] = distances[position] + 1;
+        previous[neighbor] = position;
+        queue.push(neighbor);
+      }
+    }
+
+    if (distances[target] === -1)
+      throw new Error(`Room "${id}" has no traversable path from left to right`);
+
+    const path: number[] = [];
+    for (let position = target; position !== -1; position = previous[position])
+      path.push(position);
+    path.reverse();
+
+    console.info(`Room "${id}" shortest path: ${distances[target]} steps`);
+
+    const coordinates = path.map<Point>((position) => { return { x: position % expandedWidth, y: Math.floor(position / expandedWidth) } });
+
+    return { room: expandoPatronem, path: coordinates };
+  }
+
+  draw(room: Int8Array, path: Point[]) {
+    const width = Math.sqrt(room.length);
+    if (!Number.isInteger(width))
+      throw new Error(`Cannot draw room: length ${room.length} is not a perfect square`);
+
+    const height = width;
+    const lines: string[] = [];
+    for (let y = 0; y < height; y++) {
+      let line = '';
+      for (let x = 0; x < width; x++) {
+        const foundPath = path.find((point) => point.x === x && point.y === y)
+        if (foundPath)
+          line += 'O';
+        else
+          line += room[y * width + x] === 0 ? '#' : '.';
+      }
+      lines.push(line);
+    }
+
+    mkdirSync('./scrap', { recursive: true });
+    writeFileSync('./scrap/day12-room.txt', `${lines.join('\n')}\n`);
+    console.info(lines.join('\n'));
   }
 }
