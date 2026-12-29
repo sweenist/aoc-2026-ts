@@ -1,15 +1,7 @@
-import type { Point } from "../../types.ts";
+import type { Direction, Point } from "../../types.ts";
 
 export type BoardPath = '#' | 'F' | 'J' | '7' | 'L' | '-' | '|' | '.';
 export type Junction = 'F' | 'J' | '7' | 'L' | '-' | '|';
-export type Direction = 'UP' | 'RIGHT' | 'DOWN' | 'LEFT';
-
-export const DIRECTION_OFFSETS: Record<Direction, Point> = {
-  UP: { x: 0, y: -1 },
-  RIGHT: { x: 1, y: 0 },
-  DOWN: { x: 0, y: 1 },
-  LEFT: { x: -1, y: 0 }
-};
 
 export const OppositeDirections: Record<Direction, Direction> = {
   LEFT: 'RIGHT',

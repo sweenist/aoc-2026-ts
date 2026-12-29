@@ -1,12 +1,11 @@
 import { AbstractDay } from './abstract-day.ts';
-import type { Answer, Example, Point } from '../types.ts';
+import { DIRECTION_OFFSETS, type Answer, type Example, type Point } from '../types.ts';
 import type {
   Junction
 } from './dayNine/index.ts';
 import {
   Board,
   JunctionConnections,
-  DIRECTION_OFFSETS,
   OppositeDirections,
   pointKey
 } from './dayNine/index.ts';

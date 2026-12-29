@@ -1,17 +1,15 @@
 import { sum } from 'es-toolkit';
 import { StackSet } from '../../extensions/array-extensions.ts';
-import type { Point } from '../../types.ts';
+import { type Direction, DIRECTION_OFFSETS, type Point } from '../../types.ts';
 import {
   BoardNodule,
   pointKey,
-  DIRECTION_OFFSETS,
   OppositeDirections,
   JunctionConnections,
   intersectPaths
 } from './index.ts';
 import type {
   BoardPath,
-  Direction,
   Junction
 } from './index.ts';
 

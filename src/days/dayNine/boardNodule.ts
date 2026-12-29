@@ -1,4 +1,4 @@
-import type { Point } from '../../types.ts';
+import type { Direction, Point } from '../../types.ts';
 import {
   pointKey,
   NodeCosts,
@@ -8,7 +8,6 @@ import {
 } from './index.ts';
 import type {
   BoardPath,
-  Direction,
   Junction,
 } from './index.ts';
 
