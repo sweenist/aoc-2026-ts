@@ -12,7 +12,8 @@ interface DomainParams {
 type paths = {
   source: Direction;
   target: Direction;
-  length: number | undefined;
+  length: number;
+  depth: number;
 }
 
 const pathways: Record<Direction, (width: number, height: number) => number> = {
@@ -32,6 +33,7 @@ class Domain {
     this.midStream = params.recursive[(params.recursive.length - 1) / 2]
     this.width = this.template[0].length;
     this.height = this.template.length;
+    this.shortestDistance();
   }
 
   recursive: string[][];
@@ -62,7 +64,10 @@ class Domain {
   }
 
   shortestDistance() {
-    const distancesFrom = (start: number) => {
+    const dirs: Direction[] = ['LEFT', 'UP', 'DOWN', 'RIGHT'];
+
+    const distancesFrom = (from: Direction) => {
+      const start = pathways[from](this.width, this.height);
       const distances = new Int8Array(this.width * this.height).fill(-1);
       const queue = [start];
       distances[start] = 0;
@@ -88,9 +93,16 @@ class Domain {
           queue.push(neighbor);
         }
       }
-
-      return distances;
+      for (const dir of dirs) {
+        if (dir === from)
+          continue;
+        const length = distances[pathways[dir](this.width, this.height)];
+        if (length !== -1)
+          this.paths.push({ source: from, target: dir, length, depth: 0 })
+      }
     };
+    for (const d of dirs)
+      distancesFrom(d);
   }
 }
 
@@ -156,6 +168,7 @@ export class DayTwelve extends AbstractDay {
   }
 
   quantify(id: string) {
+    //find and memoize distances at depth as needed
     const domain = this.domains.get(id)!;
     this.domainExpansion(id, domain, 'LEFT', 'UP');
     this.domainExpansion(id, domain, 'LEFT', 'RIGHT');
@@ -171,6 +184,7 @@ export class DayTwelve extends AbstractDay {
     const expandedHeight = domain.height ** 2;
     const expandedLength = expandedWidth * expandedHeight;
 
+    //repurpose. get distances at depth -1
     const expandoPatronem = new Int8Array(expandedLength).fill(0);
     for (let y = 0; y < domain.height; y++)
       for (let x = 0; x < domain.width; x++) {
@@ -222,7 +236,8 @@ export class DayTwelve extends AbstractDay {
       path.push(position);
     path.reverse();
 
-    domain.paths.push({ source: from, target: to, length: distances[target] });
+    //TODO: implement depth
+    domain.paths.push({ source: from, target: to, length: distances[target], depth: 1 });
     const coordinates = path.map<Point>((position) => { return { x: position % expandedWidth, y: Math.floor(position / expandedWidth) } });
 
     return { room: expandoPatronem, path: coordinates };
