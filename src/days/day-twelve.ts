@@ -41,7 +41,6 @@ class Domain {
   midStream: string;
 
   paths: paths[] = []
-  expandedPathLength: number = -1
 
   //these positions will always have one opening on an edge so this brittle implementation is fine
   get left() {
@@ -70,8 +69,6 @@ export class DayTwelve extends AbstractDay {
     this.domains = this.loadMaps(lines);
     for (const id of this.domains.keys())
       this.quantify(id);
-    // const megaline = this.expansionJutsu('T', 8);
-    // console.info(megaline.length);
 
     return 0;
   }
@@ -124,17 +121,6 @@ export class DayTwelve extends AbstractDay {
         returnDomains.set(id, new Domain({ recursive, mundane }));
     }
     return returnDomains;
-  }
-
-  expansionJutsu(seed: string, maxDepth: number, currentDepth = 0): string {
-    const expander = this.domains.get(seed)!.midStream;
-    if (currentDepth === maxDepth)
-      return expander;
-    let builder: string = '';
-    for (const char of expander) {
-      builder += this.expansionJutsu(char, maxDepth, currentDepth + 1);
-    }
-    return builder;
   }
 
   quantify(id: string) {
