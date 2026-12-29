@@ -60,6 +60,38 @@ class Domain {
     const column = row?.indexOf(true) ?? -1;
     return this.width * (this.height - 1) + column;
   }
+
+  shortestDistance() {
+    const distancesFrom = (start: number) => {
+      const distances = new Int8Array(this.width * this.height).fill(-1);
+      const queue = [start];
+      distances[start] = 0;
+
+      for (const position of queue) {
+        const column = position % this.width;
+        const row = (position - column) / this.width;
+        const neighbors = [
+          row > 0 ? position - this.width : -1,
+          row < this.height - 1 ? position + this.width : -1,
+          column > 0 ? position - 1 : -1,
+          column < this.width - 1 ? position + 1 : -1,
+        ];
+
+        for (const neighbor of neighbors) {
+          if (neighbor === -1 || distances[neighbor] !== -1)
+            continue;
+          const neighborColumn = neighbor % this.width;
+          const neighborRow = (neighbor - neighborColumn) / this.width;
+          if (!this.template[neighborRow][neighborColumn])
+            continue;
+          distances[neighbor] = distances[position] + 1;
+          queue.push(neighbor);
+        }
+      }
+
+      return distances;
+    };
+  }
 }
 
 export class DayTwelve extends AbstractDay {
