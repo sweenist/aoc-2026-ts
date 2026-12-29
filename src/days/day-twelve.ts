@@ -1,5 +1,5 @@
 import { AbstractDay } from './abstract-day.ts';
-import { DIRECTION_OFFSETS, type Answer, type Direction, type Example, type Point } from '../types.ts';
+import { DIRECTION_OFFSETS, OppositeDirections, type Answer, type Direction, type Example, type Point } from '../types.ts';
 
 interface DomainParams {
   recursive: string[];
@@ -109,12 +109,7 @@ export class DayTwelve extends AbstractDay {
   override partOne(example: Example): Answer {
     const lines = this.readFile<string[]>(12, example);
     this.domains = this.loadMaps(lines);
-    let total = 0;
-    for (const id of this.domains.keys()) {
-      const distance = this.domainExpansion(id, 'LEFT', 'RIGHT', 1);
-      if (distance !== -1)
-        total += distance;
-    }
+    let total = this.domainExpansion('T', 'LEFT', 'RIGHT', 9);
     return total;
   }
 
@@ -184,16 +179,9 @@ export class DayTwelve extends AbstractDay {
 
     for (const row of domain.recursive)
       for (const letter of row)
-        if (letter !== '.')
-          this.ensureDepth(letter, depth - 1);
+        this.ensureDepth(letter, depth - 1);
 
     const dirs: Direction[] = ['LEFT', 'UP', 'DOWN', 'RIGHT'];
-    const opposite: Record<Direction, Direction> = {
-      LEFT: 'RIGHT',
-      RIGHT: 'LEFT',
-      UP: 'DOWN',
-      DOWN: 'UP',
-    };
     const offset: Record<Direction, Point> = DIRECTION_OFFSETS;
     const expandedPaths: paths[] = [];
 
@@ -252,11 +240,11 @@ export class DayTwelve extends AbstractDay {
             const neighborColumn = column + directionOffset.x;
             const neighborRow = row + directionOffset.y;
             if (neighborColumn < 0 || neighborColumn >= domain.width ||
-                neighborRow < 0 || neighborRow >= domain.height)
+              neighborRow < 0 || neighborRow >= domain.height)
               continue;
 
             const neighborPosition = neighborRow * domain.width + neighborColumn;
-            const neighborEntry = opposite[roomPath.target];
+            const neighborEntry = OppositeDirections[roomPath.target];
             const neighborKey = `${neighborPosition}:${neighborEntry}`;
             const neighborDistance = currentDistance + roomPath.length + 1;
             if ((distances.get(neighborKey) ?? Number.POSITIVE_INFINITY) <= neighborDistance)
