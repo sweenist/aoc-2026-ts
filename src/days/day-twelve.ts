@@ -2,6 +2,7 @@ import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example, Point } from '../types.ts';
 import { range } from 'es-toolkit';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { log } from '../utils.ts';
 
 interface DomainParams {
   recursive: string[];
@@ -15,6 +16,7 @@ class Domain {
     this.template = params.mundane.map((line) => line.split('')
       .map((char) => char === '.'));
 
+    this.midStream = params.recursive[(params.recursive.length - 1) / 2]
     this.width = this.template[0].length;
     this.height = this.template.length;
   }
@@ -23,6 +25,7 @@ class Domain {
   template: boolean[][];
   width: number;
   height: number;
+  midStream: string;
 
   expandedPathLength: number = -1
 
@@ -50,9 +53,12 @@ export class DayTwelve extends AbstractDay {
 
   override partOne(example: Example): Answer {
     const lines = this.readFile<string[]>(12, example);
-    const domains = this.loadMaps(lines);
-    const { room, path } = this.domainExpansion("T", domains.get('T')!, domains);
-    this.draw(room, path);
+    this.domains = this.loadMaps(lines);
+    for (const id of this.domains.keys())
+      this.domainExpansion(id);
+    // this.draw(room, path);
+    const megaline = this.expansionJutsu('T', 8);
+    console.info(megaline.length);
 
     return 0;
   }
@@ -63,6 +69,7 @@ export class DayTwelve extends AbstractDay {
 
   baseWidth: number = 0;
   baseHeight: number = 0;
+  domains: Map<string, Domain> = new Map();
 
   loadMaps(input: string[]): Map<string, Domain> {
     const roomGex = new RegExp(/Room "(.)":/);
@@ -106,7 +113,19 @@ export class DayTwelve extends AbstractDay {
     return returnDomains;
   }
 
-  domainExpansion(id: string, domain: Domain, allDOmains: Map<string, Domain>): { room: Int8Array, path: Point[] } {
+  expansionJutsu(seed: string, maxDepth: number, currentDepth = 0): string {
+    const expander = this.domains.get(seed)!.midStream;
+    if (currentDepth === maxDepth)
+      return expander;
+    let builder: string = '';
+    for (const char of expander) {
+      builder += this.expansionJutsu(char, maxDepth, currentDepth + 1);
+    }
+    return builder;
+  }
+
+  domainExpansion(id: string): { room: Int8Array, path: Point[] } {
+    const domain = this.domains.get(id)!;
     const expandedWidth = domain.width ** 2
     const expandedHeight = domain.height ** 2;
     const expandedLength = expandedWidth * expandedHeight;
@@ -115,7 +134,7 @@ export class DayTwelve extends AbstractDay {
     const expandoPatronem = new Int8Array(expandedLength).fill(0);
     for (let y = 0; y < domain.height; y++)
       for (let x = 0; x < domain.width; x++) {
-        const template = allDOmains.get(domain.recursive[y][x])!.template;
+        const template = this.domains.get(domain.recursive[y][x])!.template;
         const xRange = range(x * domain.width, (x + 1) * domain.width);
         const yRange = range(y * domain.height, (y + 1) * domain.height);
         for (const y2 of yRange)
@@ -155,8 +174,10 @@ export class DayTwelve extends AbstractDay {
       }
     }
 
-    if (distances[target] === -1)
-      throw new Error(`Room "${id}" has no traversable path from left to right`);
+    if (distances[target] === -1) {
+      log.warn(`Room "${id}" has no traversable path from left to right`);
+      return { room: expandoPatronem, path: [] }
+    }
 
     const path: number[] = [];
     for (let position = target; position !== -1; position = previous[position])
@@ -170,7 +191,7 @@ export class DayTwelve extends AbstractDay {
     return { room: expandoPatronem, path: coordinates };
   }
 
-  draw(room: Int8Array, path: Point[]) {
+  private draw(room: Int8Array, path: Point[]) {
     const width = Math.sqrt(room.length);
     if (!Number.isInteger(width))
       throw new Error(`Cannot draw room: length ${room.length} is not a perfect square`);
