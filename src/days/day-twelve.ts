@@ -23,7 +23,6 @@ class Domain {
 
     this.width = this.template[0].length;
     this.height = this.template.length;
-    this.paths = this.shortestDistance();
   }
 
   recursive: string[][];
@@ -31,7 +30,7 @@ class Domain {
   width: number;
   height: number;
 
-  paths: paths[];
+  expandedPathLength: number = -1
 
   //these positions will always have one opening on an edge so this brittle implementation is fine
   get left() {
@@ -50,72 +49,6 @@ class Domain {
     const row = this.template[this.height - 1];
     const column = row?.indexOf(true) ?? -1;
     return this.width * (this.height - 1) + column;
-  }
-
-  shortestDistance(): paths[] {
-    const edges: { name: Direction, position: number }[] = [
-      { name: 'LEFT', position: this.left },
-      { name: 'UP', position: this.top },
-      { name: 'DOWN', position: this.bottom },
-      { name: 'RIGHT', position: this.right },
-    ];
-
-    const paths: paths[] = [];
-
-    const distancesFrom = (start: number) => {
-      const distances = new Int8Array(this.width * this.height).fill(-1);
-      const queue = [start];
-      distances[start] = 0;
-
-      for (const position of queue) {
-        const column = position % this.width;
-        const row = (position - column) / this.width;
-        const neighbors = [
-          row > 0 ? position - this.width : -1,
-          row < this.height - 1 ? position + this.width : -1,
-          column > 0 ? position - 1 : -1,
-          column < this.width - 1 ? position + 1 : -1,
-        ];
-
-        for (const neighbor of neighbors) {
-          if (neighbor === -1 || distances[neighbor] !== -1)
-            continue;
-          const neighborColumn = neighbor % this.width;
-          const neighborRow = (neighbor - neighborColumn) / this.width;
-          if (!this.template[neighborRow][neighborColumn])
-            continue;
-          distances[neighbor] = distances[position] + 1;
-          queue.push(neighbor);
-        }
-      }
-
-      return distances;
-    };
-
-    const report = (source: Direction, target: Direction, distances: Int8Array, position: number) => {
-      if (distances[position] === -1) {
-        paths.push({ source, target, length: undefined });
-        console.info(`Room ${source}-${target}: blocked`);
-      }
-      else {
-        paths.push({ source, target, length: distances[position] });
-        console.info(`Room ${source}-${target}: ${distances[position]} steps`);
-      }
-    };
-
-    const leftDistances = distancesFrom(edges[0].position);
-    report(edges[0].name, edges[1].name, leftDistances, edges[1].position);
-    report(edges[0].name, edges[2].name, leftDistances, edges[2].position);
-    report(edges[0].name, edges[3].name, leftDistances, edges[3].position);
-
-    const upDistances = distancesFrom(edges[1].position);
-    report(edges[1].name, edges[2].name, upDistances, edges[2].position);
-    report(edges[1].name, edges[3].name, upDistances, edges[3].position);
-
-    const downDistances = distancesFrom(edges[2].position);
-    report(edges[2].name, edges[3].name, downDistances, edges[3].position);
-
-    return paths
   }
 }
 
@@ -237,7 +170,7 @@ export class DayTwelve extends AbstractDay {
     path.reverse();
 
     console.info(`Room "${id}" shortest path: ${distances[target]} steps`);
-
+    domain.expandedPathLength = distances[target];
     const coordinates = path.map<Point>((position) => { return { x: position % expandedWidth, y: Math.floor(position / expandedWidth) } });
 
     return { room: expandoPatronem, path: coordinates };
@@ -264,6 +197,5 @@ export class DayTwelve extends AbstractDay {
 
     mkdirSync('./scrap', { recursive: true });
     writeFileSync('./scrap/day12-room.txt', `${lines.join('\n')}\n`);
-    console.info(lines.join('\n'));
   }
 }
