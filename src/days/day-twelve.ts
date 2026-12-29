@@ -1,17 +1,11 @@
 import { AbstractDay } from './abstract-day.ts';
-import type { Answer, Direction, Example, Point } from '../types.ts';
+import type { Answer, Example, Point } from '../types.ts';
 import { range } from 'es-toolkit';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 interface DomainParams {
   recursive: string[];
   mundane: string[];
-}
-
-type paths = {
-  source: Direction;
-  target: Direction;
-  length: number | undefined;
 }
 
 class Domain {
