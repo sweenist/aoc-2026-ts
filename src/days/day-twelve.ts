@@ -1,5 +1,5 @@
 import { AbstractDay } from './abstract-day.ts';
-import type { Answer, Example, Point } from '../types.ts';
+import type { Answer, Direction, Example, Point } from '../types.ts';
 import { range } from 'es-toolkit';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { log } from '../utils.ts';
@@ -8,6 +8,19 @@ interface DomainParams {
   recursive: string[];
   mundane: string[];
 }
+
+type paths = {
+  source: Direction;
+  target: Direction;
+  length: number | undefined;
+}
+
+const pathways: Record<Direction, (width: number, height: number) => number> = {
+  'LEFT': (width, height) => Math.floor(height! / 2) * width,
+  'UP': (width) => Math.floor(width / 2),
+  'DOWN': (width, height) => ((width * height) - Math.ceil(width / 2)),
+  'RIGHT': (width, height) => (Math.floor(height! / 2) * width) + width - 1,
+};
 
 class Domain {
   constructor(params: DomainParams) {
@@ -27,6 +40,7 @@ class Domain {
   height: number;
   midStream: string;
 
+  paths: paths[] = []
   expandedPathLength: number = -1
 
   //these positions will always have one opening on an edge so this brittle implementation is fine
@@ -55,10 +69,9 @@ export class DayTwelve extends AbstractDay {
     const lines = this.readFile<string[]>(12, example);
     this.domains = this.loadMaps(lines);
     for (const id of this.domains.keys())
-      this.domainExpansion(id);
-    // this.draw(room, path);
-    const megaline = this.expansionJutsu('T', 8);
-    console.info(megaline.length);
+      this.quantify(id);
+    // const megaline = this.expansionJutsu('T', 8);
+    // console.info(megaline.length);
 
     return 0;
   }
@@ -124,12 +137,21 @@ export class DayTwelve extends AbstractDay {
     return builder;
   }
 
-  domainExpansion(id: string): { room: Int8Array, path: Point[] } {
+  quantify(id: string) {
     const domain = this.domains.get(id)!;
+    this.domainExpansion(id, domain, 'LEFT', 'UP');
+    this.domainExpansion(id, domain, 'LEFT', 'RIGHT');
+    this.domainExpansion(id, domain, 'LEFT', 'DOWN');
+    this.domainExpansion(id, domain, 'UP', 'DOWN');
+    this.domainExpansion(id, domain, 'UP', 'RIGHT');
+    this.domainExpansion(id, domain, 'DOWN', 'RIGHT');
+    if (domain.paths.length === 0) log.warn(`${id} has no traversable paths`)
+  }
+
+  domainExpansion(id: string, domain: Domain, from: Direction, to: Direction): { room: Int8Array, path: Point[] } {
     const expandedWidth = domain.width ** 2
     const expandedHeight = domain.height ** 2;
     const expandedLength = expandedWidth * expandedHeight;
-    const portY = Math.floor(expandedHeight / 2);
 
     const expandoPatronem = new Int8Array(expandedLength).fill(0);
     for (let y = 0; y < domain.height; y++)
@@ -143,12 +165,12 @@ export class DayTwelve extends AbstractDay {
       }
 
 
-    const start = portY * expandedWidth;
-    const target = portY * expandedWidth + expandedWidth - 1;
+    const start = pathways[from](expandedWidth, expandedHeight);
+    const target = pathways[to](expandedWidth, expandedHeight)
     if (expandoPatronem[start] !== 1)
-      throw new Error(`Room "${id}" left port at (0,${portY}) is not traversable`);
+      throw new Error(`Room "${id}" left port is not traversable`);
     if (expandoPatronem[target] !== 1)
-      throw new Error(`Room "${id}" right port at (${expandedWidth - 1},${portY}) is not traversable`);
+      throw new Error(`Room "${id}" right port is not traversable`);
 
     const distances = new Int32Array(expandedLength).fill(-1);
     const previous = new Int32Array(expandedLength).fill(-1);
@@ -174,18 +196,15 @@ export class DayTwelve extends AbstractDay {
       }
     }
 
-    if (distances[target] === -1) {
-      log.warn(`Room "${id}" has no traversable path from left to right`);
+    if (distances[target] === -1)
       return { room: expandoPatronem, path: [] }
-    }
 
     const path: number[] = [];
     for (let position = target; position !== -1; position = previous[position])
       path.push(position);
     path.reverse();
 
-    console.info(`Room "${id}" shortest path: ${distances[target]} steps`);
-    domain.expandedPathLength = distances[target];
+    domain.paths.push({ source: from, target: to, length: distances[target] });
     const coordinates = path.map<Point>((position) => { return { x: position % expandedWidth, y: Math.floor(position / expandedWidth) } });
 
     return { room: expandoPatronem, path: coordinates };
