@@ -1,8 +1,5 @@
 import { AbstractDay } from './abstract-day.ts';
-import type { Answer, Direction, Example, Point } from '../types.ts';
-import { range } from 'es-toolkit';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { log } from '../utils.ts';
+import { DIRECTION_OFFSETS, type Answer, type Direction, type Example, type Point } from '../types.ts';
 
 interface DomainParams {
   recursive: string[];
@@ -13,7 +10,6 @@ type paths = {
   source: Direction;
   target: Direction;
   length: number;
-  depth: number;
 }
 
 const pathways: Record<Direction, (width: number, height: number) => number> = {
@@ -42,7 +38,7 @@ class Domain {
   height: number;
   midStream: string;
 
-  paths: paths[] = []
+  paths: Map<number, paths[]> = new Map();
 
   //these positions will always have one opening on an edge so this brittle implementation is fine
   get left() {
@@ -65,6 +61,7 @@ class Domain {
 
   shortestDistance() {
     const dirs: Direction[] = ['LEFT', 'UP', 'DOWN', 'RIGHT'];
+    const paths: paths[] = [];
 
     const distancesFrom = (from: Direction) => {
       const start = pathways[from](this.width, this.height);
@@ -98,11 +95,12 @@ class Domain {
           continue;
         const length = distances[pathways[dir](this.width, this.height)];
         if (length !== -1)
-          this.paths.push({ source: from, target: dir, length, depth: 0 })
+          paths.push({ source: from, target: dir, length });
       }
     };
     for (const d of dirs)
       distancesFrom(d);
+    this.paths.set(0, paths);
   }
 }
 
@@ -111,10 +109,13 @@ export class DayTwelve extends AbstractDay {
   override partOne(example: Example): Answer {
     const lines = this.readFile<string[]>(12, example);
     this.domains = this.loadMaps(lines);
-    for (const id of this.domains.keys())
-      this.quantify(id);
-
-    return 0;
+    let total = 0;
+    for (const id of this.domains.keys()) {
+      const distance = this.domainExpansion(id, 'LEFT', 'RIGHT', 1);
+      if (distance !== -1)
+        total += distance;
+    }
+    return total;
   }
 
   override partTwo(example: Example): Answer {
@@ -167,102 +168,110 @@ export class DayTwelve extends AbstractDay {
     return returnDomains;
   }
 
-  quantify(id: string) {
-    //find and memoize distances at depth as needed
+  domainExpansion(id: string, from: Direction, to: Direction, depth = 1) {
     const domain = this.domains.get(id)!;
-    this.domainExpansion(id, domain, 'LEFT', 'UP');
-    this.domainExpansion(id, domain, 'LEFT', 'RIGHT');
-    this.domainExpansion(id, domain, 'LEFT', 'DOWN');
-    this.domainExpansion(id, domain, 'UP', 'DOWN');
-    this.domainExpansion(id, domain, 'UP', 'RIGHT');
-    this.domainExpansion(id, domain, 'DOWN', 'RIGHT');
-    if (domain.paths.length === 0) log.warn(`${id} has no traversable paths`)
+    this.ensureDepth(id, depth);
+    return domain.paths.get(depth)?.find((path) => path.source === from && path.target === to)?.length ?? -1;
   }
 
-  domainExpansion(id: string, domain: Domain, from: Direction, to: Direction): { room: Int8Array, path: Point[] } {
-    const expandedWidth = domain.width ** 2
-    const expandedHeight = domain.height ** 2;
-    const expandedLength = expandedWidth * expandedHeight;
+  ensureDepth(id: string, depth: number): void {
+    if (depth < 1)
+      return;
 
-    //repurpose. get distances at depth -1
-    const expandoPatronem = new Int8Array(expandedLength).fill(0);
-    for (let y = 0; y < domain.height; y++)
-      for (let x = 0; x < domain.width; x++) {
-        const template = this.domains.get(domain.recursive[y][x])!.template;
-        const xRange = range(x * domain.width, (x + 1) * domain.width);
-        const yRange = range(y * domain.height, (y + 1) * domain.height);
-        for (const y2 of yRange)
-          for (const x2 of xRange)
-            expandoPatronem[y2 * expandedWidth + x2] = Number(template[y2 % domain.height][x2 % domain.width]);
-      }
+    const domain = this.domains.get(id);
+    if (!domain || domain.paths.has(depth))
+      return;
 
+    for (const row of domain.recursive)
+      for (const letter of row)
+        if (letter !== '.')
+          this.ensureDepth(letter, depth - 1);
 
-    const start = pathways[from](expandedWidth, expandedHeight);
-    const target = pathways[to](expandedWidth, expandedHeight)
-    if (expandoPatronem[start] !== 1)
-      throw new Error(`Room "${id}" left port is not traversable`);
-    if (expandoPatronem[target] !== 1)
-      throw new Error(`Room "${id}" right port is not traversable`);
+    const dirs: Direction[] = ['LEFT', 'UP', 'DOWN', 'RIGHT'];
+    const opposite: Record<Direction, Direction> = {
+      LEFT: 'RIGHT',
+      RIGHT: 'LEFT',
+      UP: 'DOWN',
+      DOWN: 'UP',
+    };
+    const offset: Record<Direction, Point> = DIRECTION_OFFSETS;
+    const expandedPaths: paths[] = [];
 
-    const distances = new Int32Array(expandedLength).fill(-1);
-    const previous = new Int32Array(expandedLength).fill(-1);
-    const queue = [start];
-    distances[start] = 0;
-
-    for (const position of queue) {
-      const y = Math.floor(position / expandedWidth);
-      const x = position % expandedWidth;
-      const neighbors = [
-        y > 0 ? position - expandedWidth : -1,
-        y < expandedHeight - 1 ? position + expandedWidth : -1,
-        x > 0 ? position - 1 : -1,
-        x < expandedWidth - 1 ? position + 1 : -1,
-      ];
-
-      for (const neighbor of neighbors) {
-        if (neighbor === -1 || expandoPatronem[neighbor] !== 1 || distances[neighbor] !== -1)
+    for (const from of dirs) {
+      for (const to of dirs) {
+        if (from === to)
           continue;
-        distances[neighbor] = distances[position] + 1;
-        previous[neighbor] = position;
-        queue.push(neighbor);
+
+        const startColumn = from === 'LEFT'
+          ? 0
+          : from === 'RIGHT'
+            ? domain.width - 1
+            : Math.floor(domain.width / 2);
+        const startRow = from === 'UP'
+          ? 0
+          : from === 'DOWN'
+            ? domain.height - 1
+            : Math.floor(domain.height / 2);
+        const startPosition = startRow * domain.width + startColumn;
+        const targetColumn = to === 'LEFT'
+          ? 0
+          : to === 'RIGHT'
+            ? domain.width - 1
+            : Math.floor(domain.width / 2);
+        const targetRow = to === 'UP'
+          ? 0
+          : to === 'DOWN'
+            ? domain.height - 1
+            : Math.floor(domain.height / 2);
+        const targetPosition = targetRow * domain.width + targetColumn;
+
+        const distances = new Map<string, number>();
+        const queue: Array<{ position: number, entry: Direction }> = [{ position: startPosition, entry: from }];
+        distances.set(`${startPosition}:${from}`, 0);
+
+        let shortest = -1;
+        for (let index = 0; index < queue.length; index++) {
+          const state = queue[index];
+          const currentDistance = distances.get(`${state.position}:${state.entry}`)!;
+          const column: number = state.position % domain.width;
+          const row: number = (state.position - column) / domain.width;
+          const letter = domain.recursive[row]?.[column];
+          const letterDomain = letter ? this.domains.get(letter) : undefined;
+          const roomPaths = letterDomain?.paths.get(depth - 1) ?? [];
+
+          for (const roomPath of roomPaths) {
+            if (roomPath.source !== state.entry)
+              continue;
+
+            if (state.position === targetPosition && roomPath.target === to) {
+              if (shortest === -1 || currentDistance + roomPath.length < shortest)
+                shortest = currentDistance + roomPath.length;
+            }
+
+            const directionOffset = offset[roomPath.target];
+            const neighborColumn = column + directionOffset.x;
+            const neighborRow = row + directionOffset.y;
+            if (neighborColumn < 0 || neighborColumn >= domain.width ||
+                neighborRow < 0 || neighborRow >= domain.height)
+              continue;
+
+            const neighborPosition = neighborRow * domain.width + neighborColumn;
+            const neighborEntry = opposite[roomPath.target];
+            const neighborKey = `${neighborPosition}:${neighborEntry}`;
+            const neighborDistance = currentDistance + roomPath.length + 1;
+            if ((distances.get(neighborKey) ?? Number.POSITIVE_INFINITY) <= neighborDistance)
+              continue;
+
+            distances.set(neighborKey, neighborDistance);
+            queue.push({ position: neighborPosition, entry: neighborEntry });
+          }
+        }
+
+        if (shortest !== -1)
+          expandedPaths.push({ source: from, target: to, length: shortest });
       }
     }
 
-    if (distances[target] === -1)
-      return { room: expandoPatronem, path: [] }
-
-    const path: number[] = [];
-    for (let position = target; position !== -1; position = previous[position])
-      path.push(position);
-    path.reverse();
-
-    //TODO: implement depth
-    domain.paths.push({ source: from, target: to, length: distances[target], depth: 1 });
-    const coordinates = path.map<Point>((position) => { return { x: position % expandedWidth, y: Math.floor(position / expandedWidth) } });
-
-    return { room: expandoPatronem, path: coordinates };
-  }
-
-  private draw(room: Int8Array, path: Point[]) {
-    const width = Math.sqrt(room.length);
-    if (!Number.isInteger(width))
-      throw new Error(`Cannot draw room: length ${room.length} is not a perfect square`);
-
-    const height = width;
-    const lines: string[] = [];
-    for (let y = 0; y < height; y++) {
-      let line = '';
-      for (let x = 0; x < width; x++) {
-        const foundPath = path.find((point) => point.x === x && point.y === y)
-        if (foundPath)
-          line += 'O';
-        else
-          line += room[y * width + x] === 0 ? '#' : '.';
-      }
-      lines.push(line);
-    }
-
-    mkdirSync('./scrap', { recursive: true });
-    writeFileSync('./scrap/day12-room.txt', `${lines.join('\n')}\n`);
+    domain.paths.set(depth, expandedPaths);
   }
 }
