@@ -1,10 +1,10 @@
 import type { Direction, Point } from '../../types.ts';
+import { OppositeDirections } from '../../types.ts'
 import {
   pointKey,
   NodeCosts,
   AllowedNeighborKinds,
-  JunctionConnections,
-  OppositeDirections
+  JunctionConnections
 } from './index.ts';
 import type {
   BoardPath,

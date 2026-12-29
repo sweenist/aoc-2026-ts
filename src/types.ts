@@ -14,3 +14,10 @@ export const DIRECTION_OFFSETS: Record<Direction, Point> = {
   DOWN: { x: 0, y: 1 },
   LEFT: { x: -1, y: 0 }
 };
+
+export const OppositeDirections: Record<Direction, Direction> = {
+  LEFT: 'RIGHT',
+  RIGHT: 'LEFT',
+  UP: 'DOWN',
+  DOWN: 'UP'
+}

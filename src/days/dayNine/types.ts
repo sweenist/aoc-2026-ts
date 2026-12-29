@@ -3,13 +3,6 @@ import type { Direction, Point } from "../../types.ts";
 export type BoardPath = '#' | 'F' | 'J' | '7' | 'L' | '-' | '|' | '.';
 export type Junction = 'F' | 'J' | '7' | 'L' | '-' | '|';
 
-export const OppositeDirections: Record<Direction, Direction> = {
-  LEFT: 'RIGHT',
-  RIGHT: 'LEFT',
-  UP: 'DOWN',
-  DOWN: 'UP'
-}
-
 export const AllowedNeighborKinds: Partial<Record<BoardPath, Record<Direction, BoardPath[]>>> = {
   F: {
     RIGHT: ['-', '7', 'J'],
