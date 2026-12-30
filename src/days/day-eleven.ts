@@ -4,6 +4,7 @@ import { reverse } from 'es-toolkit/compat';
 import { uniq } from 'es-toolkit';
 import { sum } from 'es-toolkit/bigint';
 import { Interval } from '../specialTypes/interval.ts';
+import { normalize } from 'node:path';
 
 type Operation = 'ADD' | 'SUBTRACT';
 type Comparator = '<' | '>';
@@ -38,7 +39,7 @@ class Assembler {
     }
   }
 
-  invert(value: number): number[] {
+  invert(value: Interval): number[] {
     let previousValue: number;
     const results: number[] = [];
 
@@ -47,7 +48,7 @@ class Assembler {
         previousValue = value - this.x;
         break;
       case 'SUBTRACT':
-        previousValue = this.X - value;
+        previousValue = this.x - value;
         break;
     }
     if (!this.comparator || this.canDo(previousValue)) {
@@ -118,12 +119,12 @@ export class DayEleven extends AbstractDay {
     const backStack = reverse(instructionSet);
 
     for (const instruction of backStack) {
-      const previous = new Map<number, number>();
+      const previous: Interval<number>[] = [];
       console.info(instruction.source)
 
-      for (const [acc, count] of possibilities) {
-        for (const result of instruction.invert(acc))
-          previous.set(result, (previous.get(result) ?? 0n) + count);
+      for (const interval of possibilities) {
+        for (const result of instruction.invert(interval))
+          previous.push(...normalize(result));
       }
       possibilities = previous;
     }
