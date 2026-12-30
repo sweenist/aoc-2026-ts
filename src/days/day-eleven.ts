@@ -1,6 +1,8 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example } from '../types.ts';
 import { reverse } from 'es-toolkit/compat';
+import { uniq } from 'es-toolkit';
+import { sum } from 'es-toolkit/bigint';
 
 type Operation = 'ADD' | 'SUBTRACT';
 type Comparator = '<' | '>';
@@ -35,28 +37,40 @@ class Assembler {
     }
   }
 
-  invert(value: number): number[] {
-    let previousValue: number;
-    const results: number[] = [];
+  invert(value: bigint): bigint[] {
+    let previousValue: bigint;
+    const results: bigint[] = [];
+    const X = BigInt(this.x);
 
     switch (this.operation) {
       case 'ADD':
-        previousValue = value - this.x;
+        previousValue = value - X;
         break;
       case 'SUBTRACT':
-        previousValue = this.x - value;
+        previousValue = X - value;
         break;
     }
-    if (!this.comparator || this.canDo(previousValue)) {
+    if (!this.comparator || this.canDoBig(previousValue)) {
       results.push(previousValue)
     }
-    if (this.comparator && !this.canDo(value)) {
+    if (this.comparator && !this.canDoBig(value)) {
       results.push(value);
     }
-    return [...new Set(results)];
+    return uniq(results);
   }
 
   canDo(value: number): boolean {
+    switch (this.comparator) {
+      case '<':
+        return value < this.conditionalValue!;
+      case '>':
+        return value > this.conditionalValue!;
+      default:
+        return true;
+    }
+  }
+
+  canDoBig(value: bigint): boolean {
     switch (this.comparator) {
       case '<':
         return value < this.conditionalValue!;
@@ -108,21 +122,23 @@ export class DayEleven extends AbstractDay {
     return acc;
   }
 
-  disassemble(output: number, instructionSet: Assembler[]): number {
-    let possibilities = new Set([output]);
+  disassemble(output: number, instructionSet: Assembler[]): bigint {
+    let possibilities = new Map<bigint, bigint>();
+    possibilities.set(BigInt(output), 1n);
 
     const backStack = reverse(instructionSet);
 
     for (const instruction of backStack) {
-      const previous = new Set<number>();
+      const previous = new Map<bigint, bigint>();
       console.info(instruction.source)
 
-      for (const acc of possibilities) {
+      for (const [acc, count] of possibilities) {
         for (const result of instruction.invert(acc))
-          previous.add(result);
+          previous.set(result, (previous.get(result) ?? 0n) + count);
       }
       possibilities = previous;
     }
-    return possibilities.size;
+
+    return sum([...possibilities.values()]);
   }
 }
