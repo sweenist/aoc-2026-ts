@@ -39,35 +39,39 @@ class Assembler {
   }
 
   invert(value: Interval): Interval[] {
-    let previousValues: Interval[] = [];
     let previous: Interval;
-    const results: Interval[] = [];
-    let low;
-    let high;
 
     switch (this.operation) {
       case 'ADD':
-        low = value.value[0] - this.x;
-        high = value.value[1] - this.x;
-        previous = new Interval(low, high);
-        previousValues.push(new Interval(low, high));
+        previous = new Interval(
+          value.value[0] - this.x,
+          value.value[1] - this.x
+        );
         break;
       case 'SUBTRACT':
-        low = this.x - value.value[1];
-        high = this.x - value.value[0];
-        previous = new Interval(low, high);
-        previousValues.push(new Interval(low, high));
+        previous = new Interval(
+          this.x - value.value[1],
+          this.x - value.value[0]
+        );
         break;
     }
 
-    if (!this.comparator || this.canDo(previous.value[0]) || this.canDo(previous.value[1])) {
-      results.push(previous);
-    }
-    if (this.comparator && !this.canDo(value.value[0]) && !this.canDo(value.value[1])) {
-      results.push(value);
-    }
+    if (!this.comparator)
+      return [previous];
 
-    return combine(results);
+    const executedRange = this.comparator === '<'
+      ? new Interval(Number.NEGATIVE_INFINITY, this.conditionalValue! - 1)
+      : new Interval(this.conditionalValue! + 1, Number.POSITIVE_INFINITY);
+
+    const nonExecutedRange = this.comparator === '<'
+      ? new Interval(this.conditionalValue!, Number.POSITIVE_INFINITY)
+      : new Interval(Number.NEGATIVE_INFINITY, this.conditionalValue!);
+
+
+    return combine([
+      previous.intersect(executedRange),
+      value.intersect(nonExecutedRange),
+    ].filter((interval): interval is Interval => interval !== undefined));
   }
 
   canDo(value: number): boolean {
@@ -129,16 +133,19 @@ export class DayEleven extends AbstractDay {
     const backStack = reverse(instructionSet);
 
     for (const instruction of backStack) {
-      let previous: Interval[] = [];
+      const previous: Interval[] = [];
       console.info(instruction.source)
 
       for (const interval of possibilities) {
         for (const result of instruction.invert(interval)) {
-          previous = combine([...previous, result]);
+          previous.push(result);
         }
-        possibilities = combine(previous);
       }
+      possibilities = combine(previous);
     }
+    // for (const interval of possibilities) {
+    //   console.info(`\tLow: ${interval.value[0]}; High: ${interval.value[1]}; Range: ${interval.value[1] - interval.value[0] + 1}`);
+    // }
     return possibilities.reduce((acc, interval) => acc + interval.value[1] - interval.value[0] + 1, 0);
   }
 }
