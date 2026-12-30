@@ -3,8 +3,7 @@ import type { Answer, Example } from '../types.ts';
 import { reverse } from 'es-toolkit/compat';
 import { uniq } from 'es-toolkit';
 import { sum } from 'es-toolkit/bigint';
-import { Interval } from '../specialTypes/interval.ts';
-import { normalize } from 'node:path';
+import { combine, Interval } from '../specialTypes/interval.ts';
 
 type Operation = 'ADD' | 'SUBTRACT';
 type Comparator = '<' | '>';
@@ -39,25 +38,36 @@ class Assembler {
     }
   }
 
-  invert(value: Interval): number[] {
-    let previousValue: number;
+  invert(value: Interval): Interval[] {
+    let previousValues: Interval[] = [];
+    let previous: Interval;
     const results: Interval[] = [];
+    let low;
+    let high;
 
     switch (this.operation) {
       case 'ADD':
-        previousValue = value - this.x;
+        low = value.value[0] - this.x;
+        high = value.value[1] - this.x;
+        previous = new Interval(low, high);
+        previousValues.push(new Interval(low, high));
         break;
       case 'SUBTRACT':
-        previousValue = this.x - value;
+        low = this.x - value.value[1];
+        high = this.x - value.value[0];
+        previous = new Interval(low, high);
+        previousValues.push(new Interval(low, high));
         break;
     }
-    if (!this.comparator || this.canDo(previousValue)) {
-      results.push(previousValue)
+
+    if (!this.comparator || this.canDo(previous.value[0]) || this.canDo(previous.value[1])) {
+      results.push(previous);
     }
-    if (this.comparator && !this.canDo(value)) {
+    if (this.comparator && !this.canDo(value.value[0]) && !this.canDo(value.value[1])) {
       results.push(value);
     }
-    return uniq(results);
+
+    return combine(results);
   }
 
   canDo(value: number): boolean {
@@ -119,16 +129,16 @@ export class DayEleven extends AbstractDay {
     const backStack = reverse(instructionSet);
 
     for (const instruction of backStack) {
-      const previous: Interval<number>[] = [];
+      let previous: Interval[] = [];
       console.info(instruction.source)
 
       for (const interval of possibilities) {
-        for (const result of instruction.invert(interval))
-          previous.push(...normalize(result));
+        for (const result of instruction.invert(interval)) {
+          previous = combine([...previous, result]);
+        }
+        possibilities = combine(previous);
       }
-      possibilities = previous;
     }
-
-    return sum([...possibilities.values()]);
+    return possibilities.reduce((acc, interval) => acc + interval.value[1] - interval.value[0] + 1, 0);
   }
 }
