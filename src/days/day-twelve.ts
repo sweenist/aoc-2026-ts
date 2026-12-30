@@ -218,8 +218,7 @@ export class DayTwelve extends AbstractDay {
         distances.set(`${startPosition}:${from}`, 0);
 
         let shortest = -1;
-        for (let index = 0; index < queue.length; index++) {
-          const state = queue[index];
+        for (const state of queue) {
           const currentDistance = distances.get(`${state.position}:${state.entry}`)!;
           const column: number = state.position % domain.width;
           const row: number = (state.position - column) / domain.width;

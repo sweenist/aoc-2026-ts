@@ -1,4 +1,4 @@
-import type { Direction, Point } from "../../types.ts";
+import type { Direction } from "../../types.ts";
 
 export type BoardPath = '#' | 'F' | 'J' | '7' | 'L' | '-' | '|' | '.';
 export type Junction = 'F' | 'J' | '7' | 'L' | '-' | '|';

@@ -1,8 +1,6 @@
 import { AbstractDay } from './abstract-day.ts';
 import type { Answer, Example } from '../types.ts';
 import { reverse } from 'es-toolkit/compat';
-import { uniq } from 'es-toolkit';
-import { sum } from 'es-toolkit/bigint';
 import { combine, Interval } from '../specialTypes/interval.ts';
 
 type Operation = 'ADD' | 'SUBTRACT';
