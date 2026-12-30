@@ -134,7 +134,6 @@ export class DayEleven extends AbstractDay {
 
     for (const instruction of backStack) {
       const previous: Interval[] = [];
-      console.info(instruction.source)
 
       for (const interval of possibilities) {
         for (const result of instruction.invert(interval)) {
@@ -143,9 +142,7 @@ export class DayEleven extends AbstractDay {
       }
       possibilities = combine(previous);
     }
-    // for (const interval of possibilities) {
-    //   console.info(`\tLow: ${interval.value[0]}; High: ${interval.value[1]}; Range: ${interval.value[1] - interval.value[0] + 1}`);
-    // }
+
     return possibilities.reduce((acc, interval) => acc + interval.value[1] - interval.value[0] + 1, 0);
   }
 }
