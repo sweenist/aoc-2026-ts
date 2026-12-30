@@ -3,6 +3,7 @@ import type { Answer, Example } from '../types.ts';
 import { reverse } from 'es-toolkit/compat';
 import { uniq } from 'es-toolkit';
 import { sum } from 'es-toolkit/bigint';
+import { Interval } from '../specialTypes/interval.ts';
 
 type Operation = 'ADD' | 'SUBTRACT';
 type Comparator = '<' | '>';
@@ -37,40 +38,28 @@ class Assembler {
     }
   }
 
-  invert(value: bigint): bigint[] {
-    let previousValue: bigint;
-    const results: bigint[] = [];
-    const X = BigInt(this.x);
+  invert(value: number): number[] {
+    let previousValue: number;
+    const results: number[] = [];
 
     switch (this.operation) {
       case 'ADD':
-        previousValue = value - X;
+        previousValue = value - this.x;
         break;
       case 'SUBTRACT':
-        previousValue = X - value;
+        previousValue = this.X - value;
         break;
     }
-    if (!this.comparator || this.canDoBig(previousValue)) {
+    if (!this.comparator || this.canDo(previousValue)) {
       results.push(previousValue)
     }
-    if (this.comparator && !this.canDoBig(value)) {
+    if (this.comparator && !this.canDo(value)) {
       results.push(value);
     }
     return uniq(results);
   }
 
   canDo(value: number): boolean {
-    switch (this.comparator) {
-      case '<':
-        return value < this.conditionalValue!;
-      case '>':
-        return value > this.conditionalValue!;
-      default:
-        return true;
-    }
-  }
-
-  canDoBig(value: bigint): boolean {
     switch (this.comparator) {
       case '<':
         return value < this.conditionalValue!;
@@ -122,14 +111,14 @@ export class DayEleven extends AbstractDay {
     return acc;
   }
 
-  disassemble(output: number, instructionSet: Assembler[]): bigint {
-    let possibilities = new Map<bigint, bigint>();
-    possibilities.set(BigInt(output), 1n);
+  disassemble(output: number, instructionSet: Assembler[]): number {
+    let possibilities: Interval[] = [];
+    possibilities.push(new Interval(output, output));
 
     const backStack = reverse(instructionSet);
 
     for (const instruction of backStack) {
-      const previous = new Map<bigint, bigint>();
+      const previous = new Map<number, number>();
       console.info(instruction.source)
 
       for (const [acc, count] of possibilities) {
