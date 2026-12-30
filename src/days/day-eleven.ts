@@ -41,7 +41,7 @@ class Assembler {
 
   invert(value: Interval): number[] {
     let previousValue: number;
-    const results: number[] = [];
+    const results: Interval[] = [];
 
     switch (this.operation) {
       case 'ADD':
