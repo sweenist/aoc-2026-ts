@@ -10,7 +10,8 @@ import {
   DayEight,
   DayNine,
   DayTen,
-  DayEleven
+  DayEleven,
+  DayFourteen
 } from "./days/index.ts";
 import type { Example } from "./types.ts";
 import { log } from "./utils.ts";
@@ -29,6 +30,7 @@ const solutions = [
   { day: 10, solver: () => new DayTen() },
   { day: 11, solver: () => new DayEleven() },
   { day: 12, solver: () => new DayTwelve() },
+  { day: 14, solver: () => new DayFourteen() },
 ];
 
 function parseArgs(): { day: number, part: 1 | 2, example: Example } {
@@ -38,7 +40,7 @@ function parseArgs(): { day: number, part: 1 | 2, example: Example } {
   const errors: Error[] = []
 
   const args = process.argv.slice(2);
-  if (Number.isNaN(args[0]) || Number(args[0]) < 1 || Number(args[0]) > 12) {
+  if (Number.isNaN(args[0]) || Number(args[0]) < 1 || Number(args[0]) > 14) {
     errors.push(new Error('Day: argument must be a number from 1-12'))
   } else {
     day = Number(args[0]);
