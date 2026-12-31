@@ -25,19 +25,14 @@ const parseElfSeconds = (elfDateTime: ElfDateTime): number => {
 export class DayFourteen extends AbstractDay {
 
   override partOne(example: Example): Answer {
-    const takeoff = '2025*12*25@00|00|00 NP'
+    console.info(this.advent('[1++][2-][3+][<]'));
+    // "3144"
 
-    // from December 24, 2025, 23:59:30, 30 seconds before takeoff
-    console.info(this.advent('2025*12*24@23|59|30 NP', takeoff));
-    // 30
+    console.info(this.advent('[9+][0-][4][<]'));
+    // "0944"
 
-    // exactly at takeoff time
-    console.info(this.advent('2025*12*25@00|00|00 NP', takeoff));
-    // 0
-
-    // 12 seconds after takeoff
-    console.info(this.advent('2025*12*25@00|00|12 NP', takeoff));
-    // -12
+    console.info(this.advent('[1+][2-]'));
+    // null
     return 0;
   }
 
@@ -45,12 +40,30 @@ export class DayFourteen extends AbstractDay {
     return 0;
   }
 
-  advent(fromTime: ElfDateTime, takeOffTime: ElfDateTime) {
-    const fromSeconds = parseElfSeconds(fromTime);
-    const takeOffSeconds = parseElfSeconds(takeOffTime);
-
-    return (Math.floor(takeOffSeconds) - Math.floor(fromSeconds))
+  advent(code: string) {
+    const regex = /\[(<?|(\d)([+-]*))\]/;
+    const codeOutput: number[] = [];
+    let match;
+    while ((match = regex.exec(code)) !== null) {
+      code = code.substring(match[0].length);
+      if (match[1] === '<') {
+        const next = codeOutput.length > 0 ? codeOutput[codeOutput.length - 1] : 0;
+        codeOutput.push(next);
+      }
+      else {
+        let next = Number(match[2]);
+        const increment = match[3].split('').reduce((prev, curr) => {
+          if (curr === '+')
+            prev++;
+          else if (curr === '-')
+            prev--;
+          return prev;
+        }, 0);
+        next += increment;
+        next = ((next % 10) + 10) % 10;
+        codeOutput.push(next);
+      }
+    }
+    return codeOutput.length < 4 ? null : codeOutput.join('');
   }
-
-
 }
