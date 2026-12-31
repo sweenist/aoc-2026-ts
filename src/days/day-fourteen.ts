@@ -4,6 +4,24 @@ import type { Answer, Example } from '../types.ts';
 type ElfDateTime =
   `${number}*${number}*${number}@${number}|${number}|${number} NP`
 
+const parseElfSeconds = (elfDateTime: ElfDateTime): number => {
+  const elfGex = /^(?<year>\d{4})\*(?<month>\d{2})\*(?<day>\d{2})@(?<hour>\d{2})\|(?<minute>\d{2})\|(?<second>\d{2})/;
+  const milliseconds = 1000;
+  let fromMatch = elfGex.exec(elfDateTime);
+  if (fromMatch?.groups) {
+    let { year, month, day, hour, minute, second } = fromMatch.groups;
+    return Date.UTC(
+      Number(year),
+      Number(month) - 1,
+      Number(day),
+      Number(hour),
+      Number(minute),
+      Number(second)
+    ) / milliseconds;
+  }
+  throw new Error(`Unable to parse ${elfDateTime}`)
+}
+
 export class DayFourteen extends AbstractDay {
 
   override partOne(example: Example): Answer {
@@ -28,37 +46,11 @@ export class DayFourteen extends AbstractDay {
   }
 
   advent(fromTime: ElfDateTime, takeOffTime: ElfDateTime) {
-    const elfGex = /(?<year>)\*(?<month>)\*(?<day>)@(?<hour>)\|(?<minute>)\|(?<second>)/
+    const fromSeconds = parseElfSeconds(fromTime);
+    const takeOffSeconds = parseElfSeconds(takeOffTime);
 
-    let fromSeconds = 0;
-    let takeOffSeconds = 0;
-    let fromMatch = elfGex.exec(fromTime);
-    if (fromMatch?.groups) {
-      let { year, month, day, hour, minute, second } = fromMatch.groups;
-      const d = new Date(
-        Number(year),
-        Number(month) - 1,
-        Number(day),
-        Number(hour),
-        Number(minute),
-        Number(second)
-      );
-      fromSeconds = d.getTime();
-    }
-    let takeOffMatch = elfGex.exec(takeOffTime);
-    if (takeOffMatch?.groups) {
-      let { year, month, day, hour, minute, second } = takeOffMatch.groups;
-      const d = new Date(
-        Number(year),
-        Number(month) - 1,
-        Number(day),
-        Number(hour),
-        Number(minute),
-        Number(second)
-      );
-      takeOffSeconds = d.getTime();
-    }
-    const milliseconds = 1000;
-    return (Math.floor(fromSeconds) - Math.floor(takeOffSeconds)) % milliseconds;
+    return (Math.floor(takeOffSeconds) - Math.floor(fromSeconds))
   }
+
+
 }
